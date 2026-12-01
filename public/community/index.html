@@ -688,7 +688,7 @@ window.addEventListener('pageshow',function(e){if(e.persisted){var c=$('jkc');c.
 function fbRename(){var n=cleanName($('nick').value);if(!n)return;
 FB.F.setDoc(FB.F.doc(FB.db,'users',FB.uid),{name:n},{merge:true}).then(function(){S.me=n;renderMe();$('sheet').classList.add('off')}).catch(function(e){fbErr(e,'Could not save name')})}
 $('gsign').onclick=function(){if(!FB)return;var er=$('gerr');er.style.display='none';var p=new FB.A.GoogleAuthProvider();
-FB.A.signInWithPopup(FB.auth,p).catch(function(e){var c=e&&e.code;
+FB.A.signInWithPopup(FB.auth,p).catch(function(e){var c=e&&e.code;console.error('Google sign-in error:',e);
 if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')return FB.A.signInWithRedirect(FB.auth,p);
 if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request'){er.textContent='Sign-in failed. Please try again.';er.style.display='block'}})};
 $('sout').onclick=function(){if(FB)FB.A.signOut(FB.auth)};
