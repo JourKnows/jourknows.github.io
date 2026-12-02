@@ -706,7 +706,7 @@ S.boards=B;renderList();if(S.cur==='board'&&canRerenderBoard())renderBoard();els
 function fbSend(room,t,img,ref,sys){var o={uid:FB.uid,u:sys?'Pipeline':S.me,t:String(t||'').slice(0,2000),ts:FB.F.serverTimestamp(),ed:sys?false:!!S.ed,r:{}};
 if(sys)o.sys=true;if(img&&safeImg(img))o.img=img;if(ref)o.ref=strip({u:String(ref.u||'').slice(0,40),t:String(ref.t||'').slice(0,2000),img:safeImg(ref.img)||undefined,ts:Number(ref.ts)||0,ed:!!ref.ed});
 if(!sys&&isEvery(t))toast(S.ed?'📣 @everyone alert sent':'Posted. Only editors can send @everyone alerts.');
-return FB.F.addDoc(FB.F.collection(FB.db,'rooms',room,'messages'),o).then(function(ref){if(!sys&&S.ed&&isEvery(t))pushCall('/notify',{room:room,id:ref.id}).catch(function(e){console.warn('Push alert failed',e)});return ref}).catch(function(e){fbErr(e,'Could not send')})}
+return FB.F.addDoc(FB.F.collection(FB.db,'rooms',room,'messages'),o).then(function(ref){if(!sys&&S.ed&&isEvery(t))pushCall('/notify',{room:room,id:ref.id}).catch(function(e){console.warn('Push alert failed',e);toast('Phone alert not sent ('+String(e.message).slice(0,90)+')')});return ref}).catch(function(e){fbErr(e,'Could not send')})}
 function fbReact(room,id,k,name,add){if(!FBON)return;var F=FB.F,p={};p['r.'+k]=add?F.arrayUnion(name):F.arrayRemove(name);F.updateDoc(F.doc(FB.db,'rooms',room,'messages',id),p).catch(function(e){fbErr(e,'Could not react')})}
 function saveStory(s,patch){if(!FBON){save();return}var F=FB.F,ref=F.doc(FB.db,'stories',s.id);
 var p=patch?F.updateDoc(ref,patch):F.setDoc(ref,strip({t:s.t,d:s.d,o:s.o||'',st:'pitched',c:{},by:S.me,uid:FB.uid,createdAt:F.serverTimestamp(),src:s.src}));
@@ -753,12 +753,12 @@ if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environme
 if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request'){er.textContent='Sign-in failed ('+(c||'unknown')+')';er.style.display='block'}})};
 $('sout').onclick=function(){if(FB)FB.A.signOut(FB.auth)};
 $('scn').onclick=function(){$('sheet').classList.add('off')};
-function pushCall(path,body){if(!JK.pushUrl||!FB||!FB.auth.currentUser)return Promise.resolve();return FB.auth.currentUser.getIdToken().then(function(tok){return fetch(JK.pushUrl+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)})}).then(function(r){if(!r.ok)throw new Error('push '+path+' '+r.status);return r})}
+function pushCall(path,body){if(!JK.pushUrl||!FB||!FB.auth.currentUser)return Promise.resolve();return FB.auth.currentUser.getIdToken().then(function(tok){return fetch(JK.pushUrl+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)})}).then(function(r){if(!r.ok)return r.text().then(function(t){var d='';try{var j=JSON.parse(t);d=j.detail||j.error||''}catch(x){}throw new Error('push '+path+' '+r.status+(d?' - '+d:''))});return r})}
 /* ---- push notifications (works with push-worker/src/index.js) ---- */
 function registerPushIfGranted(){if(!FBON||!FB||!FB.uid||PUSHREG||perm()!=='granted'||!JK.vapidKey||!('serviceWorker' in navigator))return;PUSHREG=true;
 Promise.all([navigator.serviceWorker.register('firebase-messaging-sw.js',{scope:'./'}),import(FBU+'firebase-messaging.js')]).then(function(r){var M=r[1];
 return M.isSupported().then(function(ok){if(!ok)return;return M.getToken(M.getMessaging(FB.app),{vapidKey:JK.vapidKey,serviceWorkerRegistration:r[0]}).then(function(tok){
-if(!tok)return;return pushCall('/register',{token:tok})})})}).catch(function(e){PUSHREG=false;console.warn('Push registration failed',e)})}
+if(!tok)return;return pushCall('/register',{token:tok})})})}).catch(function(e){PUSHREG=false;console.warn('Push registration failed',e);toast('Phone alerts not set up ('+String(e.message||e).slice(0,90)+')')})}
 if(FBON&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='open-room'&&CH.some(function(c){return c.id===d.room&&!c.sp}))openRoom(d.room)});
 
 /* ===== Profile: photo, display name, bio, color ===== */

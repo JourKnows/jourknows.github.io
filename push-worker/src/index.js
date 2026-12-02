@@ -40,7 +40,7 @@ async function accessToken(env) {
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + b64u(sig) }),
   });
   const j = await r.json();
-  if (!j.access_token) throw new Error("service account auth failed");
+  if (!j.access_token) throw new Error("service account auth failed: " + String(j.error_description || j.error || "no token").slice(0, 120));
   cached = { token: j.access_token, exp: Date.now() + (j.expires_in - 120) * 1000 };
   return cached.token;
 }
@@ -112,7 +112,8 @@ async function register(body, user, env) {
     headers: { Authorization: "Bearer " + at, access_token_auth: "true", "Content-Type": "application/json" },
     body: JSON.stringify({ to: "/topics/" + TOPIC, registration_tokens: [token] }),
   });
-  return r.ok ? [200, { ok: true }] : [502, { error: "subscribe failed" }];
+  if (r.ok) return [200, { ok: true }];
+  return [502, { error: "subscribe failed", detail: r.status + " " + (await r.text().catch(() => "")).slice(0, 160) }];
 }
 
 async function notify(body, user, env) {
@@ -153,7 +154,8 @@ async function notify(body, user, env) {
       },
     }),
   });
-  return send.ok ? [200, { ok: true }] : [502, { error: "send failed" }];
+  if (send.ok) return [200, { ok: true }];
+  return [502, { error: "send failed", detail: send.status + " " + (await send.text().catch(() => "")).slice(0, 160) }];
 }
 
 export default {
@@ -170,7 +172,7 @@ export default {
       const [status, out] = path === "/register" ? await register(body, user, env) : await notify(body, user, env);
       return json(out, status, c.headers);
     } catch (e) {
-      return json({ error: "server error" }, 500, c.headers);
+      return json({ error: "server error", detail: String((e && e.message) || e).slice(0, 160) }, 500, c.headers);
     }
   },
 };
