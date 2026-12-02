@@ -58,6 +58,27 @@ service cloud.firestore {
       }
     }
 
+    // Public profile shown next to a person's messages: display name, small JPEG photo, color, short bio.
+    // Anyone signed in can read; only the owner can write their own. `users/{uid}.name` stays the name
+    // that message rules check, and the app writes both together in one batch.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'color', 'bio', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
+        && request.resource.data.updatedAt == request.time
+        && (!('photo' in request.resource.data)
+            || (request.resource.data.photo is string && request.resource.data.photo.size() < 65000
+                && request.resource.data.photo.matches('data:image/jpeg;base64,.*')))
+        && (!('color' in request.resource.data)
+            || (request.resource.data.color is string && request.resource.data.color.matches('#[0-9a-fA-F]{6}')))
+        && (!('bio' in request.resource.data)
+            || (request.resource.data.bio is string && request.resource.data.bio.size() <= 80));
+      allow delete: if false;
+    }
+
     match /rooms/{room}/messages/{id} {
       allow read: if signedIn();
 
