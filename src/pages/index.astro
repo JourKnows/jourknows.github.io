@@ -16,6 +16,7 @@ import SwipeLauncher from "@components/SwipeLauncher";
 import { summarizePost } from "@utils/summarize";
 import { SECTION_COLORS } from "@utils/constants";
 import getFirstImage from "@utils/getFirstImage";
+import thumb from "@utils/thumb";
 import { slugifyAll } from "@utils/slugify";
 import VideoCarousel from "@components/VideoCarousel.astro";
 import { getVideos } from "@utils/videos";
@@ -140,16 +141,18 @@ const swipePosts = sortedPosts.slice(0, 10).map(p => {
     title: p.data.title || "Untitled",
     slug: p.slug || "",
     author: p.data.author || "JourKnows",
-    image: getFirstImage(p.body) || null,
+    image: thumb(getFirstImage(p.body), 960) || null,
     date: formatDate(p.data.pubDatetime),
     tag: p.data.tags?.[0] || "news",
     points: s.points,
     source: s.source,
   };
 });
+const heroImage = latestPosts[0] ? thumb(getFirstImage(latestPosts[0].body), 960) : null;
 ---
 
 <Layout title="JourKnows | Home">
+  {heroImage && <link rel="preload" as="image" href={heroImage} fetchpriority="high" />}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
@@ -173,7 +176,8 @@ const swipePosts = sortedPosts.slice(0, 10).map(p => {
                 title: p.data.title || "Untitled",
                 slug: p.slug || "",
                 author: p.data.author || "JourKnows",
-                image: getFirstImage(p.body) || null,
+                image: thumb(getFirstImage(p.body), 960) || null,
+                thumb: thumb(getFirstImage(p.body), 480) || null,
                 date: formatDate(p.data.pubDatetime),
                 tag: p.data.tags?.[0] || "NEWS",
                 description: p.data.description || "",
@@ -229,7 +233,7 @@ const swipePosts = sortedPosts.slice(0, 10).map(p => {
                   title: p.data.title || "Untitled",
                   slug: p.slug || "",
                   author: p.data.author || "JourKnows",
-                  image: getFirstImage(p.body) || FALLBACK_IMAGE,
+                  image: thumb(getFirstImage(p.body), 960) || FALLBACK_IMAGE,
                   date: formatDate(p.data.pubDatetime),
                 }));
                 return (
@@ -293,7 +297,7 @@ const swipePosts = sortedPosts.slice(0, 10).map(p => {
                   <div class:list={["jk-desk-grid", flip && "is-flip", rest.length === 0 && "is-solo"]}>
                     <a href={`${BASE}/posts/${lead.slug}`} class="jk-lead">
                       <img
-                        src={getFirstImage(lead.body) || FALLBACK_IMAGE}
+                        src={thumb(getFirstImage(lead.body), 960) || FALLBACK_IMAGE}
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -314,7 +318,7 @@ const swipePosts = sortedPosts.slice(0, 10).map(p => {
                         {rest.map(post => (
                           <a href={`${BASE}/posts/${post.slug}`} class="jk-row">
                             <img
-                              src={getFirstImage(post.body) || FALLBACK_IMAGE}
+                              src={thumb(getFirstImage(post.body), 480) || FALLBACK_IMAGE}
                               alt=""
                               loading="lazy"
                               decoding="async"

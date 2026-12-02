@@ -47,7 +47,21 @@
       if (!t || t === "none") return 0;
       try { return new DOMMatrixReadOnly(t).m41; } catch { return 0; }
     };
+    // Phones/tablets (< 1024px): no floating pill. AppNavbar already draws a stable solid bar there, and
+    // morphing it fought with that bar (two backgrounds, shifting children, overflow past the screen edge).
+    const phone = window.matchMedia("(max-width: 1023px)");
+    const applyFlat = () => {
+      const st = document.documentElement.style;
+      el.classList.remove("jk-nav-scrolled", "jk-nav-shifted");
+      ticker?.classList.remove("jk-ticker-scrolled");
+      const navH = Math.round(el.getBoundingClientRect().height);
+      const th = ticker ? Math.round(ticker.getBoundingClientRect().height) : 0;
+      st.setProperty("--jk-nav-h", `${navH}px`);
+      st.setProperty("--jk-sticky-top", `${navH + th + 16}px`);
+      st.setProperty("--jk-side-h", `${side ? Math.round(side.getBoundingClientRect().height) : 0}px`);
+    };
     const apply = () => {
+      if (phone.matches) return applyFlat();
       const st = document.documentElement.style;
       const er = el.getBoundingClientRect();
       const shifts = new Map(kids.map(k => [k, txOf(k)]));

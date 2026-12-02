@@ -10,6 +10,7 @@ export interface LatestPost {
   title: string;
   slug: string;
   image: string | null;
+  thumb?: string | null;
   author: string;
   date: string;
   tag: string;
@@ -549,6 +550,9 @@ export default function LatestDeckViewer({ posts }: Props) {
                   <img
                     src={post.image}
                     alt={post.title}
+                    loading={Math.abs(idx - currentIndex) <= 1 ? "eager" : "lazy"}
+                    fetchPriority={isActive ? "high" : "auto"}
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover"
                     draggable="false"
                     style={{
@@ -858,8 +862,12 @@ export default function LatestDeckViewer({ posts }: Props) {
                 <div className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px] rounded-lg overflow-hidden shrink-0 bg-[#e5e7eb]">
                   {post.image ? (
                     <img
-                      src={post.image}
+                      src={post.thumb || post.image}
                       alt={post.title}
+                      loading="lazy"
+                      decoding="async"
+                      width={80}
+                      height={80}
                       className="w-full h-full object-cover group-hover/item:scale-105 transition-transform duration-500"
                     />
                   ) : (

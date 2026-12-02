@@ -204,6 +204,8 @@ export default function CartoonComicViewer({ posts }: Props) {
                     <img
                       src={post.image}
                       alt={post.title}
+                      loading="lazy"
+                      decoding="async"
                       className="absolute inset-0 w-full h-full object-contain p-0 transition-transform duration-500 group-hover/img:scale-[1.02]"
                       draggable="false"
                     />

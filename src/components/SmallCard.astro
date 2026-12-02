@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import getRelativeTime from "@utils/getRelativeTime";
 import getFirstImage from "@utils/getFirstImage";
+import thumb from "@utils/thumb";
 
 export interface Props {
   post: CollectionEntry<"blog">;
@@ -9,7 +10,7 @@ export interface Props {
 }
 
 const { post } = Astro.props;
-const image = getFirstImage(post.body);
+const image = thumb(getFirstImage(post.body), 480);
 ---
 
 <a
@@ -21,6 +22,8 @@ const image = getFirstImage(post.body);
       <div class="w-full aspect-[8/9] bg-[#d9d9d9] overflow-hidden shrink-0 rounded-[8px]">
         <img
           src={image}
+          loading="lazy"
+          decoding="async"
           alt={post.data.title}
           class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />

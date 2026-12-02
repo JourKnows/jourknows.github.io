@@ -3357,3 +3357,25 @@ body, body * { font-family: var(--jk-font) !important; }
   .jk-fab.is-pop { animation: none; }
 }
 @media print { .jk-fab { display: none; } }
+
+
+/* ═══ v14: mobile navbar fix ══════════════════════════════════════════════════
+   Below 1024px the navbar is a plain solid bar (AppNavbar.tsx) and the ticker a flat pinned strip.
+   The floating-pill / rounded-ticker morph above is desktop-only. */
+@media (max-width: 1023px) {
+  .jk-nav::before { display: none; }
+  .jk-nav,
+  .jk-nav-scrolled { top: 0 !important; transition: none; }
+  .jk-nav > *,
+  .jk-nav-shifted > * { transform: none !important; transition: none; }
+  .jk-ticker,
+  .jk-ticker.jk-ticker-scrolled {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 6px 16px -12px rgba(11, 31, 102, 0.5);
+    transition: none;
+  }
+}

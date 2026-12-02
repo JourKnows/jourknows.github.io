@@ -22,7 +22,7 @@ export default function AppNavbar({
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -50,6 +50,7 @@ export default function AppNavbar({
     "SCI-TECH",
     "EXPLAINER",
     "LITERARY",
+    "CARTOON",
     "CARTOONING",
     "COMMUNITY",
   ];
@@ -128,13 +129,15 @@ export default function AppNavbar({
         className="sticky top-0 w-full z-[200] flex justify-center pointer-events-none"
       >
         <div
-          className={`pointer-events-auto flex items-center justify-between relative transition-all duration-[500ms] ease-[cubic-bezier(0.16,1,0.3,1)] transform-gpu origin-top will-change-transform ${
+          className={`pointer-events-auto flex items-center justify-between relative transition-[box-shadow,border-color] duration-300 ${
             compact
-              ? isScrolled
-                ? // Mobile: Apple Liquid Glass
-                  "w-full bg-[#000020]/60 backdrop-blur-xl backdrop-saturate-[200%] shadow-[0_16px_32px_rgba(0,0,0,0.4)] border-b border-white/15"
-                : // Mobile: Solid Navy
-                  "w-full bg-[#000060] border-[transparent] shadow-[0_2px_16px_rgba(0,0,77,0.15)]"
+              ? // Mobile: one solid navy bar. Same height and colour at every scroll position, so the
+                // ticker and content below never shift and no second backdrop layer shows through.
+                `w-full bg-[#000060] border-b ${
+                  isScrolled
+                    ? "border-white/10 shadow-[0_8px_20px_rgba(0,0,40,0.35)]"
+                    : "border-transparent shadow-[0_2px_12px_rgba(0,0,77,0.15)]"
+                }`
               : // Desktop: fixed, full-width solid bar (flush with the page, no floating pill)
                 `w-full rounded-none bg-white border-b border-black/5 ${
                   isScrolled
@@ -144,7 +147,7 @@ export default function AppNavbar({
           }`}
           style={{
             padding: compact ? "0 14px" : "0 32px",
-            height: compact ? (isScrolled ? 50 : 58) : 60,
+            height: compact ? 54 : 60,
             maxWidth: "100%",
             ...(compact
               ? {}
@@ -221,8 +224,8 @@ export default function AppNavbar({
               <img
                 src="/assets/site-logo.png"
                 alt="JourKnows"
-                className="object-contain shrink-0 transition-all duration-500"
-                style={{ height: isScrolled ? 26 : 32, width: "auto" }}
+                className="object-contain shrink-0"
+                style={{ height: 30, width: "auto" }}
               />
             </a>
           )}

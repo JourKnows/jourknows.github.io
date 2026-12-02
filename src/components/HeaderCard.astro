@@ -2,13 +2,14 @@
 import type { CollectionEntry } from "astro:content";
 import getRelativeTime from "@utils/getRelativeTime";
 import getFirstImage from "@utils/getFirstImage";
+import thumb from "@utils/thumb";
 
 export interface Props {
   post: CollectionEntry<"blog">;
 }
 
 const { post } = Astro.props;
-const image = getFirstImage(post.body);
+const image = thumb(getFirstImage(post.body), 960);
 ---
 
 <a
