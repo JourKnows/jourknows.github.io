@@ -2922,7 +2922,7 @@ body, body * { font-family: var(--jk-font) !important; }
 /* News ticker: pinned right under the navbar while scrolling */
 .jk-ticker {
   position: sticky;
-  top: var(--jk-nav-h, 0px);
+  top: var(--jk-nav-h, 64px); /* fallback = bar height, so the ticker never hides under the navbar */
   z-index: 55;
   background: rgba(255, 255, 255, 0.92);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
@@ -3357,26 +3357,3 @@ body, body * { font-family: var(--jk-font) !important; }
   .jk-fab.is-pop { animation: none; }
 }
 @media print { .jk-fab { display: none; } }
-
-
-/* ═══ v14: mobile navbar fix ══════════════════════════════════════════════════
-   Below 1024px the navbar is a plain solid bar (AppNavbar.tsx); the pill morph is desktop-only.
-   The ticker keeps the floating glass look on every screen size and stays pinned under the bar. */
-@media (max-width: 1023px) {
-  .jk-nav::before { display: none; }
-  .jk-nav,
-  .jk-nav-scrolled { top: 0 !important; transition: none; }
-  .jk-nav > *,
-  .jk-nav-shifted > * { transform: none !important; transition: none; }
-  /* Ticker: pinned under the bar; once scrolled it floats as the same iOS 16 glass rounded rectangle as desktop */
-  .jk-ticker {
-    position: -webkit-sticky;
-    position: sticky;
-    top: var(--jk-nav-h, 54px);
-    z-index: 150;
-  }
-  .jk-ticker.jk-ticker-scrolled {
-    top: calc(var(--jk-nav-h, 54px) + 8px);
-    margin: 0 12px;
-  }
-}

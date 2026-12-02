@@ -9,12 +9,18 @@
 ---
 
 <script>
+  let retries = 0;
   const run = () => {
     const root = document.querySelector<HTMLElement>(".font-display") || document.body;
     const all = Array.from(root.querySelectorAll<HTMLElement>("header, nav")).filter(
       el => !el.closest("main, footer, .jk-ticker, .jk-vid-modal")
     );
-    if (!all.length) return;
+    if (!all.length) {
+      // The navbar is a React island: on a slow phone it can hydrate after this script runs.
+      // Without it --jk-nav-h is never set and the ticker pins at top:0, hidden under the navbar.
+      if (retries++ < 60) window.setTimeout(run, 150);
+      return;
+    }
 
     const pos = (el: HTMLElement) => getComputedStyle(el).position;
     let target =
@@ -47,22 +53,7 @@
       if (!t || t === "none") return 0;
       try { return new DOMMatrixReadOnly(t).m41; } catch { return 0; }
     };
-    // Phones/tablets (< 1024px): no floating pill. AppNavbar already draws a stable solid bar there, and
-    // morphing it fought with that bar (two backgrounds, shifting children, overflow past the screen edge).
-    const phone = window.matchMedia("(max-width: 1023px)");
-    const applyFlat = () => {
-      const st = document.documentElement.style;
-      el.classList.remove("jk-nav-scrolled", "jk-nav-shifted");
-      // The ticker still morphs into the floating glass rounded rectangle, like on desktop
-      ticker?.classList.toggle("jk-ticker-scrolled", window.scrollY > 6);
-      const navH = Math.round(el.getBoundingClientRect().height);
-      const th = ticker ? Math.round(ticker.getBoundingClientRect().height) : 0;
-      st.setProperty("--jk-nav-h", `${navH}px`);
-      st.setProperty("--jk-sticky-top", `${navH + th + 16}px`);
-      st.setProperty("--jk-side-h", `${side ? Math.round(side.getBoundingClientRect().height) : 0}px`);
-    };
     const apply = () => {
-      if (phone.matches) return applyFlat();
       const st = document.documentElement.style;
       const er = el.getBoundingClientRect();
       const shifts = new Map(kids.map(k => [k, txOf(k)]));
@@ -107,7 +98,9 @@
       ticker?.classList.toggle("jk-ticker-scrolled", scrolled);
 
       // The ticker pins right under the navbar (under the pill once it is floating)
-      const navH = scrolled ? GAP + Math.round(ph) + 6 : Math.round(er.height);
+      // Never pin the ticker higher than the bottom of the real bar (the phone bar is not a floating pill)
+      const barBottom = Math.round((el.firstElementChild as HTMLElement | null)?.getBoundingClientRect().bottom ?? er.bottom);
+      const navH = Math.max(scrolled ? GAP + Math.round(ph) + 6 : Math.round(er.height), barBottom + 4);
       const th = ticker ? Math.round(ticker.getBoundingClientRect().height) : 0;
       st.setProperty("--jk-nav-h", `${navH}px`);
       // Sidebar (briefs + weather) sticks below navbar + ticker
