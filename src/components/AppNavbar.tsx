@@ -52,6 +52,7 @@ export default function AppNavbar({
     "LITERARY",
     "CARTOON",
     "CARTOONING",
+    "BROADCAST",
     "COMMUNITY",
   ];
 

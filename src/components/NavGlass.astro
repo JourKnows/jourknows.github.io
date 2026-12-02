@@ -53,7 +53,8 @@
     const applyFlat = () => {
       const st = document.documentElement.style;
       el.classList.remove("jk-nav-scrolled", "jk-nav-shifted");
-      ticker?.classList.remove("jk-ticker-scrolled");
+      // The ticker still morphs into the floating glass rounded rectangle, like on desktop
+      ticker?.classList.toggle("jk-ticker-scrolled", window.scrollY > 6);
       const navH = Math.round(el.getBoundingClientRect().height);
       const th = ticker ? Math.round(ticker.getBoundingClientRect().height) : 0;
       st.setProperty("--jk-nav-h", `${navH}px`);
