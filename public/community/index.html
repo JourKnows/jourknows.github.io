@@ -393,6 +393,8 @@ if(c.sp)pv=toolSub(c.id);else pv=l?esc(l.u+': '+(l.ref?'🚨 shared a breaking u
 h+='<div class="row'+(S.cur===c.id?' on':'')+'" data-id="'+c.id+'"><div class="ic" style="background:'+c.c+'33">'+c.e+'</div><div class="rt"><b>'+c.n+'<i>'+(l&&!c.sp?fmt(l.ts):'')+'</i></b><span>'+pv+(u?'<em class="badge">'+u+'</em>':'')+'</span></div></div>'});
 $('list').innerHTML=h?h+'</div>':'<div class="empty">No rooms found</div>'}
 var SITE=location.href.split('#')[0],CUR=null,IMGC={},PIMG=null,ORG='JourKnows PH';/* replace SITE with your live news page URL */
+var SHARE='https://jourknows-share.jourknowsph.workers.dev/';
+function shareUrl(m){return m&&m.id?SHARE+m.id:SITE}
 var SH='<svg class="shield" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified editor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#00198D"/><path d="M8 12l3 3 5-6" fill="none" stroke="#F5C84B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function by(m){return '<b>'+esc(m.u)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}
 function upd(m){return '<div class="upd" data-mid="'+m.id+'"><div class="ut"><span class="tag">BREAKING</span><span>'+fmt(m.ts)+'</span></div><p>'+fx(m.t)+'</p>'+(safeImg(m.img)?'<img class="uimg" src="'+safeImg(m.img)+'" alt="">':'')+'<div class="ub"><span>'+by(m)+'</span><button class="sh2" data-ts="'+m.ts+'">Share ↗</button></div>'+acts(m)+'</div>'}
@@ -408,10 +410,10 @@ x.fillStyle='rgba(255,255,255,.85)';x.font='600 30px '+F;if(m.ed){x.save();x.tra
 x.textAlign='right';x.fillStyle='#F5C84B';x.font='600 28px '+F;x.fillText('Journalism for All',1000,1210);x.textAlign='left'}
 function shareText(m){return '🚨 BREAKING: '+m.t+'\n\nvia JourKnows PH'}
 function openShare(m){CUR=m;var t=shareText(m);$('shr').classList.remove('off');
-$('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE);
-$('tw').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(SITE);
+$('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shareUrl(m));
+$('tw').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(shareUrl(m));
 var go=function(){drawCard(m);if(document.fonts&&document.fonts.load){document.fonts.load('800 64px "Source Sans 3"').then(function(){drawCard(m)}).catch(function(){})}};if(m.img&&!IMGC[m.ts]){var i2=new Image();i2.onload=function(){IMGC[m.ts]=i2;go()};i2.src=m.img}else go()}
-function copyTxt(t){copyAny(t+' '+SITE,function(ok){$('cp').textContent=ok?'Copied':'Copy failed';setTimeout(function(){$('cp').textContent='Copy text'},1500)})}
+function copyTxt(t){copyAny(t+' '+shareUrl(CUR),function(ok){$('cp').textContent=ok?'Copied':'Copy failed';setTimeout(function(){$('cp').textContent='Copy text'},1500)})}
 function copyAny(s,ok){var fb=function(){try{var a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();var r=document.execCommand('copy');document.body.removeChild(a);ok(r)}catch(e){ok(false)}};try{navigator.clipboard.writeText(s).then(function(){ok(true)},fb)}catch(e){fb()}}
 function quote(r){return '<div class="qt"><span class="tag">BREAKING</span><div class="qb">'+fx(r.t)+'</div>'+(safeImg(r.img)?'<img class="uimg" src="'+safeImg(r.img)+'" alt="">':'')+'<div class="qs">'+by(r)+'</div></div>'}
 function bubble(m){if(m.sys)return '<div class="sysm">📋 '+esc(m.t)+'</div>';if(S.cur==='breaking')return upd(m);var mine=m.u===S.me;
@@ -438,7 +440,7 @@ $('rm').innerHTML=CH.filter(function(c){return c.id!=='breaking'&&!c.sp}).map(fu
 $('toRm').onclick=function(){if(!CUR)return;add($('rm').value,S.me||'Guest','',null,{u:CUR.u,t:CUR.t,img:CUR.img,ts:CUR.ts,ed:CUR.ed});$('toRm').textContent='Posted ✓';setTimeout(function(){$('toRm').textContent='Post to room'},1500)};
 $('inv').onclick=function(){var t='Join the JourKnows community chat';if(navigator.share){navigator.share({title:'JourKnows Community',text:t,url:SITE}).catch(function(){})}else{try{navigator.clipboard.writeText(t+' '+SITE);$('inv').textContent='Link copied ✓';setTimeout(function(){$('inv').textContent='Invite friends 🔗'},1500)}catch(e){}}};
 $('cp').onclick=function(){if(CUR)copyTxt(shareText(CUR))};
-$('doShare').onclick=function(){if(!CUR)return;var t=shareText(CUR);$('cv').toBlob(function(b){try{var f=new File([b],'jourknows-update.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:t}).catch(function(e){if(!e||e.name!=='AbortError')copyTxt(t)});return}if(navigator.share){navigator.share({text:t,url:SITE}).catch(function(e){if(!e||e.name!=='AbortError')copyTxt(t)});return}}catch(e){}copyTxt(t)},'image/png')};
+$('doShare').onclick=function(){if(!CUR)return;var t=shareText(CUR);$('cv').toBlob(function(b){try{var f=new File([b],'jourknows-update.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:t+'\n'+shareUrl(CUR)}).catch(function(e){if(!e||e.name!=='AbortError')copyTxt(t)});return}if(navigator.share){navigator.share({text:t,url:shareUrl(CUR)}).catch(function(e){if(!e||e.name!=='AbortError')copyTxt(t)});return}}catch(e){}copyTxt(t)},'image/png')};
 $('in').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 $('in').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'});
 var EDOPEN=false,CODE='JKEDITOR';/* demo only: move editor sign-in to your backend */
