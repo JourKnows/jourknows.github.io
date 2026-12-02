@@ -393,7 +393,7 @@ if(c.sp)pv=toolSub(c.id);else pv=l?esc(l.u+': '+(l.ref?'🚨 shared a breaking u
 h+='<div class="row'+(S.cur===c.id?' on':'')+'" data-id="'+c.id+'"><div class="ic" style="background:'+c.c+'33">'+c.e+'</div><div class="rt"><b>'+c.n+'<i>'+(l&&!c.sp?fmt(l.ts):'')+'</i></b><span>'+pv+(u?'<em class="badge">'+u+'</em>':'')+'</span></div></div>'});
 $('list').innerHTML=h?h+'</div>':'<div class="empty">No rooms found</div>'}
 var SITE=location.href.split('#')[0],CUR=null,IMGC={},PIMG=null,ORG='JourKnows PH';/* replace SITE with your live news page URL */
-var SHARE='https://jourknows-share.jourknowsph.workers.dev/';
+var SHARE='https://jourknows-share.jourknowsph.workers.dev/s/';
 function shareUrl(m){return m&&m.id?SHARE+m.id:SITE}
 var SH='<svg class="shield" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified editor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#00198D"/><path d="M8 12l3 3 5-6" fill="none" stroke="#F5C84B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function by(m){return '<b>'+esc(m.u)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}
