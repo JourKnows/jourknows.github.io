@@ -4,6 +4,10 @@ import "@styles/base.css";
 import { ViewTransitions } from "astro:transitions";
 
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+// Changes with every deploy (GitHub sets GITHUB_SHA during the build). The page compares it with the live site.
+const BUILD_ID =
+  (typeof process !== "undefined" && process.env?.GITHUB_SHA?.slice(0, 12)) ||
+  "dev";
 
 export interface Props {
   title?: string;
@@ -36,7 +40,11 @@ const socialImageURL = new URL(
 ---
 
 <!doctype html>
-<html lang={locale} class={`${scrollSmooth && "scroll-smooth"}`}>
+<html
+  lang={locale}
+  class={`${scrollSmooth && "scroll-smooth"}`}
+  data-jk-build={BUILD_ID}
+>
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -134,9 +142,61 @@ const socialImageURL = new URL(
       // Offline support + installability. Registered once; the worker never touches /community/.
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
-          navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+          navigator.serviceWorker
+            .register("/sw.js", { scope: "/", updateViaCache: "none" })
+            .then(function (reg) {
+              document.addEventListener("visibilitychange", function () {
+                if (!document.hidden) reg.update().catch(function () {});
+              });
+            })
+            .catch(function () {});
         });
       }
+    </script>
+    <script is:inline>
+      // Installed web apps resume the old page from memory and never reload on their own, so a new deploy
+      // (new ticker headlines, etc.) would not show. When the app comes back, quietly ask the server which
+      // version is live; if it is newer, reload once.
+      (function () {
+        var lastCheck = 0,
+          busy = false;
+        function mine() {
+          return document.documentElement.getAttribute("data-jk-build") || "";
+        }
+        function check() {
+          var cur = mine();
+          if (!cur || cur === "dev" || busy || document.hidden || navigator.onLine === false) return;
+          var now = Date.now();
+          if (now - lastCheck < 15000) return;
+          lastCheck = now;
+          busy = true;
+          fetch(location.href, { cache: "no-cache", credentials: "same-origin", headers: { "x-jk-check": "1" } })
+            .then(function (r) {
+              return r.ok ? r.text() : "";
+            })
+            .then(function (t) {
+              var x = /data-jk-build=["']?([A-Za-z0-9_-]+)/.exec(t.slice(0, 4000));
+              if (x && x[1] && x[1] !== cur) {
+                try {
+                  var last = Number(sessionStorage.getItem("jk-reload") || 0);
+                  if (Date.now() - last < 60000) return;
+                  sessionStorage.setItem("jk-reload", String(Date.now()));
+                } catch (e) {}
+                location.reload();
+              }
+            })
+            .catch(function () {})
+            .then(function () {
+              busy = false;
+            });
+        }
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("pageshow", check);
+        window.addEventListener("focus", check);
+        window.addEventListener("online", check);
+        document.addEventListener("astro:page-load", check);
+        setInterval(check, 5 * 60 * 1000);
+      })();
     </script>
     <meta name="zoomment" content="69de0ac732fb806868716f59" />
 
