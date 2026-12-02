@@ -3357,3 +3357,16 @@ body, body * { font-family: var(--jk-font) !important; }
   .jk-fab.is-pop { animation: none; }
 }
 @media print { .jk-fab { display: none; } }
+
+/* ═══ v15: phone/tablet navbar stays NAVY with white logo/icons while scrolled ═══════════════
+   (the white-glass pill made the white JourKnows logo and icons unreadable) */
+@media (max-width: 1023.98px) {
+  .jk-nav-scrolled::before {
+    background: #000060 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 12px 28px -12px rgba(0, 0, 32, 0.65) !important;
+  }
+  .jk-nav-scrolled :where(a, button, summary, label, span, p, svg, input, select) { color: #fff !important; }
+  .jk-nav-scrolled :where(input, select)::placeholder { color: rgba(255, 255, 255, 0.65); }
+}
