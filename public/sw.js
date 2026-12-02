@@ -6,9 +6,12 @@
  * - Other same-site files (images, fonts, css): show the cached copy now, refresh it in the background.
  * - /community/ is left completely alone. It is live chat, and it has its own push-notification worker.
  *
+ * v3: page loads (including the in-app page swaps Astro does) always ask the network first and revalidate with the
+ * server, so a new deploy shows up right away instead of after the browser's 10-minute cache.
+ *
  * Bump VERSION when this file's behaviour changes so old caches are cleared.
  */
-const VERSION = "jk-v2";
+const VERSION = "jk-v3";
 const SHELL = VERSION + "-shell";
 const PAGES = VERSION + "-pages";
 const ASSETS = VERSION + "-assets";
@@ -68,7 +71,7 @@ function networkFirstPage(req) {
       resolve(await fallback());
     }, NAV_TIMEOUT);
 
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then(res => {
         clearTimeout(timer);
         put(PAGES, MAX_PAGES, req, res);
@@ -115,8 +118,10 @@ self.addEventListener("fetch", event => {
   if (url.pathname.indexOf("/community/") === 0) return; // live chat: never cached here
   if (url.pathname === "/sw.js") return;
   if (url.pathname.indexOf("/__/") === 0) return; // Firebase sign-in helper pages
+  if (req.headers.has("x-jk-check")) return; // the page's own "is there a new version?" check: straight to the network
 
-  if (req.mode === "navigate") {
+  const wantsHtml = (req.headers.get("accept") || "").indexOf("text/html") >= 0;
+  if (req.mode === "navigate" || wantsHtml) {
     event.respondWith(networkFirstPage(req));
   } else if (url.pathname.indexOf("/_astro/") === 0) {
     event.respondWith(cacheFirst(req));

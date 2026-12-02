@@ -450,7 +450,7 @@ if(c.sp)pv=toolSub(c.id);else pv=l?esc(dn(l)+': '+(l.ref?'🚨 shared a breaking
 h+='<div class="row'+(S.cur===c.id?' on':'')+'" data-id="'+c.id+'"><div class="ic" style="background:'+c.c+'33">'+c.e+'</div><div class="rt"><b>'+c.n+'<i>'+(l&&!c.sp?fmt(l.ts):'')+'</i></b><span>'+pv+(u?'<em class="badge">'+u+'</em>':'')+'</span></div></div>'});
 $('list').innerHTML=h?h+'</div>':'<div class="empty">No rooms found</div>'}
 var SITE=location.href.split('#')[0],CUR=null,IMGC={},PIMG=null,ORG='JourKnows PH';/* replace SITE with your live news page URL */
-var SHARE='https://jourknows-share.jourknowsph.workers.dev/s/';
+var SHARE='https://jourknowsph.com/s/';
 function shareUrl(m){return m&&m.id?SHARE+m.id:SITE}
 var SH='<svg class="shield" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified editor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#00198D"/><path d="M8 12l3 3 5-6" fill="none" stroke="#F5C84B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function by(m,noav){var n=dn(m);return (noav?'':avHtml(n,pof(m),'xs',1))+'<b>'+esc(n)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}
@@ -631,7 +631,7 @@ function isEvery(t){return /(^|[^\w@])@everyone\b/i.test(t||'')}
 function fx(t){return esc(t).replace(/(^|[^\w@])(@everyone)\b/gi,'$1<span class="mn">$2</span>')}
 function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var n=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(880,n);o.frequency.setValueAtTime(1175,n+.12);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.18,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.32);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+.34)}catch(e){}}
 function perm(){return ('Notification' in window)?Notification.permission:'unsupported'}
-function updBell(){var b=$('bell'),p=perm();b.textContent=p==='granted'?'🔔 Notifications on · send test':p==='denied'?'🔕 Notifications blocked':p==='unsupported'?(IOSWEB?'📲 Install app for notifications':'🔕 Not supported here'):'🔔 Enable notifications'}
+function updBell(){var b=$('bell'),p=perm();b.textContent=p==='granted'?(FBON?'🔔 Notifications on · send real push test':'🔔 Notifications on · send test'):p==='denied'?'🔕 Notifications blocked':p==='unsupported'?(IOSWEB?'📲 Install app for notifications':'🔕 Not supported here'):'🔔 Enable notifications'}
 function permDone(){updBell();if(FBON)registerPushIfGranted()}
 function askNotif(){if(perm()!=='default'){updBell();return}try{var r=Notification.requestPermission(permDone);if(r&&r.then)r.then(permDone)}catch(e){}}
 function sysNotify(title,body,room){if(perm()!=='granted')return;try{var ic=document.querySelector('.logo img'),n=new Notification(title,{body:body,tag:'jk-everyone',renotify:true,icon:ic?ic.src:undefined});n.onclick=function(){try{window.focus()}catch(e){}if(room)openRoom(room);n.close()}}catch(e){}}
@@ -643,13 +643,13 @@ if(own)toast('📣 @everyone notified');else if(!here)banner(id,u,txt,c)}
 $('nb').onclick=function(){this.classList.remove('on');if(this.dataset.room)openRoom(this.dataset.room)};
 $('bell').onclick=function(){var p=perm();if(p==='unsupported'){toast(IOSWEB?'On iPhone: tap Share, then Add to Home Screen, and open the app from your Home Screen to turn on notifications.':'Notifications are not supported in this browser');return}
 if(p==='denied'){toast('Notifications are blocked. Allow them in your browser site settings.');return}
-if(p==='granted'){sysNotify('📣 @everyone · test','Notifications are working on this device.',null);beep();toast('Test notification sent');return}askNotif()};
+if(p==='granted'){if(FBON){if(!PTOK){toast('This device is not registered for phone alerts yet. Reload the page and tap again.');registerPushIfGranted();return}toast('Sending a real push test…');pushCall('/test',{token:PTOK}).then(function(){toast('Push sent. Close the app now and check this device.')}).catch(function(e){console.warn(e);toast('Push test failed ('+String(e.message).slice(0,100)+')')});return}sysNotify('📣 @everyone · test','Notifications are working on this device.',null);beep();toast('Test notification sent');return}askNotif()};
 $('in').addEventListener('input',function(){var m=/(^|\s)@(\w*)$/.exec(this.value),on=!!m&&m[2].length<8&&'everyone'.indexOf(m[2].toLowerCase())===0;$('sug').classList.toggle('on',on)});
 $('sugb').onclick=function(){var i=$('in');i.value=i.value.replace(/@\w*$/,'@everyone ');$('sug').classList.remove('on');i.focus()};
 updBell();
 
 /* ===== Firebase backend (active only when firebase-config.js contains real keys) ===== */
-var FBV='10.14.1',FBU='https://www.gstatic.com/firebasejs/'+FBV+'/',UN=[],RAWI=[],RAWL=[],PENDB=false,PUSHREG=false,NT={};
+var FBV='10.14.1',FBU='https://www.gstatic.com/firebasejs/'+FBV+'/',UN=[],RAWI=[],RAWL=[],PENDB=false,PUSHREG=false,PTOK='',NT={};
 function strip(o){var r={};Object.keys(o).forEach(function(k){if(o[k]!==undefined)r[k]=o[k]});return r}
 function cleanName(n){return String(n||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
 function fbErr(e,msg){console.error(e);toast(e&&e.code==='permission-denied'?'Not allowed: '+msg:msg)}
@@ -758,7 +758,7 @@ function pushCall(path,body){if(!JK.pushUrl||!FB||!FB.auth.currentUser)return Pr
 function registerPushIfGranted(){if(!FBON||!FB||!FB.uid||PUSHREG||perm()!=='granted'||!JK.vapidKey||!('serviceWorker' in navigator))return;PUSHREG=true;
 Promise.all([navigator.serviceWorker.register('firebase-messaging-sw.js',{scope:'./'}),import(FBU+'firebase-messaging.js')]).then(function(r){var M=r[1];
 return M.isSupported().then(function(ok){if(!ok)return;return M.getToken(M.getMessaging(FB.app),{vapidKey:JK.vapidKey,serviceWorkerRegistration:r[0]}).then(function(tok){
-if(!tok)return;return pushCall('/register',{token:tok})})})}).catch(function(e){PUSHREG=false;console.warn('Push registration failed',e);toast('Phone alerts not set up ('+String(e.message||e).slice(0,90)+')')})}
+if(!tok)return;PTOK=tok;return pushCall('/register',{token:tok})})})}).catch(function(e){PUSHREG=false;console.warn('Push registration failed',e);toast('Phone alerts not set up ('+String(e.message||e).slice(0,90)+')')})}
 if(FBON&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='open-room'&&CH.some(function(c){return c.id===d.room&&!c.sp}))openRoom(d.room)});
 
 /* ===== Profile: photo, display name, bio, color ===== */
