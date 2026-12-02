@@ -265,6 +265,36 @@ html.jk-enter .jkc,.jkc.on{display:grid;pointer-events:auto}
 @keyframes jkSheetUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.app.jk-in .side,.app.jk-in .chat,.app.jk-out,.dcard,.jk-dot,.jkc.pop .jkc-in,.typing,.typing i{animation:none!important}.typing i{opacity:.7}.m.gone,.upd.gone{transition:none}}
 </style>
+<style id="profile-css">
+.av{overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.xs{width:22px;height:22px;font-size:11px;display:inline-grid;vertical-align:-6px;margin-right:6px}
+.av.xl{width:104px;height:104px;font-size:42px;margin:0 auto 4px;box-shadow:0 8px 24px rgba(0,25,141,.2)}
+.av[data-pa]{cursor:pointer}
+.m.hv{position:relative;padding-left:40px}
+.m.hv.me2{padding-left:0;padding-right:40px}
+.m.hv>.av{position:absolute;top:2px;left:0;width:32px;height:32px;font-size:13px}
+.m.hv.me2>.av{left:auto;right:0}
+.pcard{text-align:center;padding:22px}
+.pcard h3{margin:0 0 12px}
+.pcrop{width:160px;height:160px;margin:0 auto 10px;border-radius:50%;overflow:hidden;box-shadow:0 8px 24px rgba(0,25,141,.22);border:3px solid #fff;background:#e8edff}
+.pcrop canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.pcrop canvas:active{cursor:grabbing}
+.card .phint{font-size:12px;color:var(--dim);margin:0 0 8px}
+.card input[type=range]{width:100%;padding:0;margin:2px 0 10px;border:0;background:none;accent-color:var(--blue)}
+.card input[type=range]:disabled{opacity:.35}
+.prow{display:flex;gap:8px;margin:4px 0 14px}
+.card .prow button{flex:1;padding:11px;border-radius:14px;font:700 13px var(--f)}
+.plab{display:block;text-align:left;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:2px 4px 6px}
+.pcols{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 14px}
+.card .pc{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;font:800 12px var(--f);color:var(--navy)}
+.card .pc.auto{background:linear-gradient(135deg,#fff,#dbe4ff)}
+.card .pc.on{box-shadow:0 0 0 2px var(--blue)}
+.pcard input[type=text]{text-align:left;margin-bottom:12px}
+.pvb h3{margin:10px 0 2px}
+.pvb .org{display:block;margin-bottom:8px}
+.pvb p{margin:8px 0 4px}
+</style>
 </head>
 <body>
 <div class="jkc jk-fast" id="jkc" aria-hidden="true"><div class="jkc-in"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path fill="var(--jk-back,rgba(255,255,255,.5))" d="M11 6h22a7 7 0 0 1 7 7v10H22a8 8 0 0 0-8 8v3l-6 6V13a7 7 0 0 1 3-7z"/><path fill="#fff" d="M30 22h25a7 7 0 0 1 7 7v14a7 7 0 0 1-7 7h-5l-1 9-9-9H30a7 7 0 0 1-7-7V29a7 7 0 0 1 7-7z"/><circle class="jk-dot jk-d1" cx="34" cy="36" r="2.7" fill="#000E4B"/><circle class="jk-dot jk-d2" cx="43" cy="36" r="2.7" fill="#000E4B"/><circle class="jk-dot jk-d3" cx="52" cy="36" r="2.7" fill="#000E4B"/></svg></div></div>
@@ -326,6 +356,22 @@ html.jk-enter .jkc,.jkc.on{display:grid;pointer-events:auto}
 
 <div class="sheet off" id="nps"><div class="card glass"><h3 style="margin-top:0">New story pitch</h3><p>Pitch it to a desk. It starts in the Pitched column.</p><input id="npt" maxlength="90" placeholder="Working headline or angle" autocomplete="off"><select id="npd" aria-label="Desk"></select><button id="npa">Add to pipeline</button><button class="g" id="npc" style="margin-top:10px">Cancel</button></div></div>
 <input type="file" id="bfile" accept="image/*" hidden>
+<div class="sheet off" id="psh" role="dialog" aria-modal="true" aria-labelledby="psht"><div class="card glass pcard" style="max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain">
+<h3 id="psht">Edit profile</h3>
+<div class="pcrop"><canvas id="pcv" width="240" height="240" aria-label="Profile picture preview"></canvas></div>
+<p class="phint" id="phint"></p>
+<input type="range" id="pz" min="1" max="3" step="0.01" value="1" aria-label="Zoom photo">
+<div class="prow"><button type="button" class="g" id="pup">📷 Upload photo</button><button type="button" class="g" id="prm">Remove</button></div>
+<input type="file" id="pfile" accept="image/*" hidden>
+<span class="plab">Color (when there is no photo)</span><div class="pcols" id="pcols"></div>
+<label class="plab" for="pname">Display name</label><input type="text" id="pname" maxlength="20" autocomplete="off" placeholder="Your name or byline">
+<label class="plab" for="pbio">Bio (optional)</label><input type="text" id="pbio" maxlength="80" autocomplete="off" placeholder="Publication, desk, role">
+<button type="button" id="psave">Save profile</button>
+<button type="button" class="g" id="pcancel" style="margin-top:10px">Cancel</button>
+<button type="button" class="g" id="pedt" style="margin-top:10px;display:none">Editor sign-in 🛡</button>
+<button type="button" class="g" id="pout" style="margin-top:10px;display:none">Sign out</button>
+</div></div>
+<div class="sheet off" id="pvw" role="dialog" aria-modal="true" aria-label="Profile"><div class="card glass"><div class="pvb" id="pvc"></div><button type="button" class="g" id="pvx" style="margin-top:10px">Close</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="nb" id="nb" role="alert"></div>
 
@@ -370,33 +416,44 @@ campus:['Do an open call on social media, it helps a lot.','Hold a training work
 };
 var JK=window.JK_FIREBASE||{},FBON=!!(JK.config&&JK.config.apiKey),FB=null;
 var COL=['#b7791f','#2f56d6','#1f9d62','#d9660f','#d6336c','#7c3aed'];
-var S={me:'',ed:false,cur:null,msgs:{},unread:{},stories:null,boards:null,board:'general',pick:null,lk:null,lkm:false,dm:false};
+var S={me:'',prof:{},ed:false,cur:null,msgs:{},unread:{},stories:null,boards:null,board:'general',pick:null,lk:null,lkm:false,dm:false};
 var $=function(i){return document.getElementById(i)};
-function load(){if(FBON){CH.forEach(function(c){S.msgs[c.id]=[]});S.stories=[];S.boards={};return}try{var a=localStorage.getItem('jk_chat_en');if(a){var o=JSON.parse(a);S.me=o.me||'';S.ed=!!o.ed;S.msgs=o.msgs||{};S.stories=o.stories||null;S.boards=o.boards||null}else{var b=localStorage.getItem('jk_chat');if(b){var q=JSON.parse(b);S.me=q.me||'';S.ed=!!q.ed}}}catch(e){}
+function load(){if(FBON){CH.forEach(function(c){S.msgs[c.id]=[]});S.stories=[];S.boards={};return}try{var a=localStorage.getItem('jk_chat_en');if(a){var o=JSON.parse(a);S.me=o.me||'';S.prof=o.prof||{};S.ed=!!o.ed;S.msgs=o.msgs||{};S.stories=o.stories||null;S.boards=o.boards||null}else{var b=localStorage.getItem('jk_chat');if(b){var q=JSON.parse(b);S.me=q.me||'';S.ed=!!q.ed}}}catch(e){}
 var RS={'I have a lead':{source:['Desk Editor']},'Pitch: Why':{lead:['Ate Mia','Kuya JM'],source:['Fact Checker']},'Sample update: editors':{verified:['Desk Editor']},'Reminder: straight':{lead:['Lia']}};
 CH.forEach(function(c){if(!S.msgs[c.id]){S.msgs[c.id]=(SEED[c.id]||[]).map(function(m){var r={};Object.keys(RS).forEach(function(k){if(m[1].indexOf(k)===0)r=JSON.parse(JSON.stringify(RS[k]))});return{u:m[0],t:m[1],ts:Date.now()+m[2]*60000,ed:c.id==='breaking'||m[0]==='Desk Editor',r:r}})}
 S.msgs[c.id].forEach(function(m){if(!m.id)m.id=uid();if(!m.r)m.r={}})});
 if(!S.stories){S.stories=seedStories();if(!S.boards)S.boards=seedBoards()}if(!S.boards)S.boards={};}
-function save(){if(FBON)return;try{localStorage.setItem('jk_chat_en',JSON.stringify({me:S.me,ed:S.ed,msgs:S.msgs,stories:S.stories,boards:S.boards}))}catch(e){}}
+function save(){if(FBON)return;try{localStorage.setItem('jk_chat_en',JSON.stringify({me:S.me,prof:S.prof,ed:S.ed,msgs:S.msgs,stories:S.stories,boards:S.boards}))}catch(e){}}
 function col(n){var h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return COL[h%COL.length]}
 function fmt(ts){var d=new Date(ts);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function safeImg(u){return typeof u==='string'&&u.length<900000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:''}
-function renderMe(){$('me').innerHTML='<div class="av" style="background:'+col(S.me||'?')+'">'+esc((S.me||'?').charAt(0).toUpperCase())+'</div><div><b style="font-size:14px">'+esc(S.me||'Guest')+(S.ed?SH:'')+'</b><small>Tap to change name</small></div>'}
+var PROF={},PCOL=['#2f56d6','#00198D','#7c3aed','#d6336c','#d9660f','#b7791f','#1f9d62','#0e8f9b','#475569','#111827'];
+function safeAv(u){return typeof u==='string'&&u.length<65000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)?u:''}
+function ctrlClean(t,n){return String(t||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,n)}
+function ini(n){return (Array.from(String(n||'?'))[0]||'?').toUpperCase()}
+function inkOn(bg){var h=/^#[0-9a-f]{6}$/i.test(bg)?bg:'#2f56d6',r=parseInt(h.substr(1,2),16),g=parseInt(h.substr(3,2),16),b=parseInt(h.substr(5,2),16);return (r*299+g*587+b*114)/1000>150?'#000E4B':'#fff'}
+function pof(m){if(FBON)return m&&m.uid?PROF[m.uid]||null:null;return m&&S.me&&m.u===S.me?S.prof:null}
+function dn(m){var p=pof(m);return p&&p.name?p.name:m.u}
+function isMine(m){return FBON?!!(FB&&FB.uid&&m.uid===FB.uid):m.u===S.me}
+function myProf(){return FBON?(FB&&FB.uid&&PROF[FB.uid])||{}:S.prof||{}}
+function pc(n,p){var c=p&&p.color;return c&&/^#[0-9a-f]{6}$/i.test(c)?c:col(n||'?')}
+function avHtml(n,p,cls,pa){var ph=p?safeAv(p.photo):'',bg=pc(n,p);return '<div class="av'+(cls?' '+cls:'')+'" style="background:'+bg+';color:'+inkOn(bg)+'"'+(pa?' data-pa="1" role="button" tabindex="0" aria-label="View profile"':'')+'>'+(ph?'<img src="'+ph+'" alt="">':esc(ini(n)))+'</div>'}
+function renderMe(){$('me').innerHTML=avHtml(S.me||'?',myProf(),'')+'<div><b style="font-size:14px">'+esc(S.me||'Guest')+(S.ed?SH:'')+'</b><small>Tap to edit profile</small></div>'}
 function renderList(){
 var q=$('q').value.toLowerCase(),h='',g='';
 CH.forEach(function(c){
 if(q&&c.n.toLowerCase().indexOf(q)<0)return;
 if(c.g!==g){h+=(g?'</div>':'')+'<div class="lab">'+c.g+'</div><div class="grp">';g=c.g}
 var arr=S.msgs[c.id]||[],l=arr[arr.length-1],u=S.unread[c.id]||0,pv;
-if(c.sp)pv=toolSub(c.id);else pv=l?esc(l.u+': '+(l.ref?'🚨 shared a breaking update':l.t)):c.d;
+if(c.sp)pv=toolSub(c.id);else pv=l?esc(dn(l)+': '+(l.ref?'🚨 shared a breaking update':l.t)):c.d;
 h+='<div class="row'+(S.cur===c.id?' on':'')+'" data-id="'+c.id+'"><div class="ic" style="background:'+c.c+'33">'+c.e+'</div><div class="rt"><b>'+c.n+'<i>'+(l&&!c.sp?fmt(l.ts):'')+'</i></b><span>'+pv+(u?'<em class="badge">'+u+'</em>':'')+'</span></div></div>'});
 $('list').innerHTML=h?h+'</div>':'<div class="empty">No rooms found</div>'}
 var SITE=location.href.split('#')[0],CUR=null,IMGC={},PIMG=null,ORG='JourKnows PH';/* replace SITE with your live news page URL */
 var SHARE='https://jourknows-share.jourknowsph.workers.dev/s/';
 function shareUrl(m){return m&&m.id?SHARE+m.id:SITE}
 var SH='<svg class="shield" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified editor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#00198D"/><path d="M8 12l3 3 5-6" fill="none" stroke="#F5C84B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function by(m){return '<b>'+esc(m.u)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}
+function by(m,noav){var n=dn(m);return (noav?'':avHtml(n,pof(m),'xs',1))+'<b>'+esc(n)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}
 function upd(m){return '<div class="upd" data-mid="'+m.id+'"><div class="ut"><span class="tag">BREAKING</span><span>'+fmt(m.ts)+'</span></div><p>'+fx(m.t)+'</p>'+(safeImg(m.img)?'<img class="uimg" src="'+safeImg(m.img)+'" alt="">':'')+'<div class="ub"><span>'+by(m)+'</span><button class="sh2" data-ts="'+m.ts+'">Share ↗</button></div>'+acts(m)+'</div>'}
 function wrap(x,t,mx,y,lh){var w=t.split(' '),l='';for(var i=0;i<w.length;i++){var tt=l+w[i]+' ';if(x.measureText(tt).width>mx&&l){x.fillText(l,80,y);l=w[i]+' ';y+=lh}else l=tt}x.fillText(l,80,y)}
 function drawCard(m){var c=$('cv'),x=c.getContext('2d'),F='"Source Sans 3",Arial,sans-serif';
@@ -406,7 +463,7 @@ x.fillStyle='#ff3b30';x.fillRect(80,110,310,76);x.fillStyle='#fff';x.font='800 4
 x.fillStyle='rgba(255,255,255,.7)';x.font='600 32px '+F;x.fillText(new Date(m.ts).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),420,160);
 if(m.img&&IMGC[m.ts]){x.fillStyle='#fff';x.font='800 56px '+F;wrap(x,m.t,920,830,72)}else{x.fillStyle='#fff';x.font='800 64px '+F;wrap(x,m.t,920,340,86)}
 x.fillStyle='#F5C84B';x.fillRect(80,1130,120,8);x.font='800 46px '+F;x.fillText('JourKnows PH',80,1210);
-x.fillStyle='rgba(255,255,255,.85)';x.font='600 30px '+F;if(m.ed){x.save();x.translate(80,1228);x.scale(1.7,1.7);x.fillStyle='#F5C84B';x.fill(new Path2D('M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z'));x.strokeStyle='#00198D';x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D('M8 12l3 3 5-6'));x.restore();x.fillStyle='rgba(255,255,255,.85)';x.fillText(m.u+' · '+ORG,132,1262)}
+x.fillStyle='rgba(255,255,255,.85)';x.font='600 30px '+F;if(m.ed){x.save();x.translate(80,1228);x.scale(1.7,1.7);x.fillStyle='#F5C84B';x.fill(new Path2D('M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z'));x.strokeStyle='#00198D';x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D('M8 12l3 3 5-6'));x.restore();x.fillStyle='rgba(255,255,255,.85)';x.fillText(dn(m)+' · '+ORG,132,1262)}
 x.textAlign='right';x.fillStyle='#F5C84B';x.font='600 28px '+F;x.fillText('Journalism for All',1000,1210);x.textAlign='left'}
 function shareText(m){return '🚨 BREAKING: '+m.t+'\n\nvia JourKnows PH'}
 function openShare(m){CUR=m;var t=shareText(m);$('shr').classList.remove('off');
@@ -415,9 +472,9 @@ $('tw').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&ur
 var go=function(){drawCard(m);if(document.fonts&&document.fonts.load){document.fonts.load('800 64px "Source Sans 3"').then(function(){drawCard(m)}).catch(function(){})}};if(m.img&&!IMGC[m.ts]){var i2=new Image();i2.onload=function(){IMGC[m.ts]=i2;go()};i2.src=m.img}else go()}
 function copyTxt(t){copyAny(t+' '+shareUrl(CUR),function(ok){$('cp').textContent=ok?'Copied':'Copy failed';setTimeout(function(){$('cp').textContent='Copy text'},1500)})}
 function copyAny(s,ok){var fb=function(){try{var a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();var r=document.execCommand('copy');document.body.removeChild(a);ok(r)}catch(e){ok(false)}};try{navigator.clipboard.writeText(s).then(function(){ok(true)},fb)}catch(e){fb()}}
-function quote(r){return '<div class="qt"><span class="tag">BREAKING</span><div class="qb">'+fx(r.t)+'</div>'+(safeImg(r.img)?'<img class="uimg" src="'+safeImg(r.img)+'" alt="">':'')+'<div class="qs">'+by(r)+'</div></div>'}
-function bubble(m){if(m.sys)return '<div class="sysm">📋 '+esc(m.t)+'</div>';if(S.cur==='breaking')return upd(m);var mine=m.u===S.me;
-return '<div class="m'+(mine?' me2':'')+'" data-mid="'+m.id+'">'+(mine?'':'<div class="who" style="color:'+col(m.u)+'">'+esc(m.u)+(m.ed?SH:'')+'</div>')+'<div class="bub">'+(m.ref?quote(m.ref):fx(m.t))+'</div><div class="tm">'+fmt(m.ts)+'</div>'+acts(m)+'</div>'}
+function quote(r){return '<div class="qt"><span class="tag">BREAKING</span><div class="qb">'+fx(r.t)+'</div>'+(safeImg(r.img)?'<img class="uimg" src="'+safeImg(r.img)+'" alt="">':'')+'<div class="qs">'+by(r,1)+'</div></div>'}
+function bubble(m){if(m.sys)return '<div class="sysm">📋 '+esc(m.t)+'</div>';if(S.cur==='breaking')return upd(m);var mine=isMine(m),pp=pof(m),nm=dn(m);
+return '<div class="m hv'+(mine?' me2':'')+'" data-mid="'+m.id+'">'+avHtml(nm,pp,'',1)+(mine?'':'<div class="who" style="color:'+pc(nm,pp)+'">'+esc(nm)+(m.ed?SH:'')+'</div>')+'<div class="bub">'+(m.ref?quote(m.ref):fx(m.t))+'</div><div class="tm">'+fmt(m.ts)+'</div>'+acts(m)+'</div>'}
 function renderMsgs(keep){var el=$('msgs'),a=S.msgs[S.cur],st=el.scrollTop;el.innerHTML=a.length?'<div class="day">Today</div>'+a.map(bubble).join(''):'<div class="empty">No messages yet. Say hello 👋</div>';
 if(keep){el.style.scrollBehavior='auto';el.scrollTop=st;el.style.scrollBehavior='';Array.prototype.forEach.call(el.querySelectorAll('.m,.upd'),function(n){n.style.animation='none'})}else el.scrollTop=1e9}
 function openRoom(id){S.cur=id;S.unread[id]=0;var c=CH.filter(function(x){return x.id===id})[0];
@@ -453,7 +510,7 @@ $('join').onclick=join;
 function showLink(){var l=$('lk');if(!l){l=document.createElement('input');l.id='lk';l.readOnly=true;l.className='search';$('inv').insertAdjacentElement('afterend',l)}l.value=SITE;l.focus();l.select()}
 $('inv').onclick=function(){var b=$('inv'),t='Join the JourKnows community chat',fall=function(){copyAny(t+' '+SITE,function(ok){if(ok){b.textContent='Link copied ✓';setTimeout(function(){b.textContent='Invite friends 🔗'},1800)}else{showLink()}})};if(navigator.share){navigator.share({title:'JourKnows Community',text:t,url:SITE}).catch(function(e){if(!e||e.name!=='AbortError')fall()})}else{fall()}};
 $('nick').addEventListener('keydown',function(e){if(e.key==='Enter')join()});
-$('me').onclick=function(){if(FBON){if(!FB||!FB.uid)return;setSheet('rename')}$('nick').value=S.me;$('sheet').classList.remove('off');$('nick').focus()};
+$('me').onclick=function(){openProf()};
 /* ===== Newsroom tools: reactions, story pipeline, evidence board ===== */
 var RX=[['source','🔎','Source?'],['verified','✓','Verified'],['photo','📸','Need photo'],['lead','🔥','Strong lead'],['check','⚠️','Fact-check']];
 var ST=[['pitched','Pitched','💡'],['assigned','Assigned','🧭'],['reported','Reported','🎙️'],['verified','Verified','✅'],['published','Published','📰']];
@@ -532,7 +589,7 @@ function shrink(f,max,cb){var r=new FileReader();r.onload=function(){var im=new 
 function renderTool(){if(S.cur==='pipeline')renderPipe();else renderBoard(true)}
 
 /* ---- events ---- */
-$('msgs').addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var f=findMsg(b.dataset.id);if(!f)return;var a=b.dataset.a;
+$('msgs').addEventListener('click',function(e){var pa=e.target.closest('[data-pa]');if(pa){var mm=pa.closest('[data-mid]'),ff=mm&&findMsg(mm.dataset.mid);if(ff)showProf(ff.m);return}var b=e.target.closest('[data-a]');if(!b)return;var f=findMsg(b.dataset.id);if(!f)return;var a=b.dataset.a;
 if(a==='rx')toggleRx(f.m.id,b.dataset.k);else if(a==='pk'){S.pick=S.pick===f.m.id?null:f.m.id;renderMsgs(true)}else if(a==='pt')pitchMsg(f);else if(a==='pn')pinMsg(f.m);else if(a==='dl')delMsg(f)});
 $('tool').addEventListener('click',function(e){if(S.dm)return;var b=e.target.closest('[data-a]'),a=b?b.dataset.a:'',sc=e.target.closest('.sc'),s=sc?sg(sc.dataset.id):null,ev=e.target.closest('.ev');
 if(a==='chk')return;
@@ -608,7 +665,7 @@ Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import
 var app=m[0].initializeApp(JK.config);FB={app:app,A:m[1],F:m[2],auth:m[1].getAuth(app),db:m[2].getFirestore(app),uid:null,email:''};
 FB.A.onAuthStateChanged(FB.auth,onAuth)}).catch(function(e){console.error(e);setSheet('error')})}
 function onAuth(u){
-if(!u){FB.uid=null;stopListen();S.me='';S.ed=false;CH.forEach(function(c){S.msgs[c.id]=[]});S.stories=[];S.boards={};RAWI=[];RAWL=[];renderMe();renderList();setSheet('signin');return}
+if(!u){FB.uid=null;stopListen();PROF={};closeProf();$('pvw').classList.add('off');S.me='';S.ed=false;CH.forEach(function(c){S.msgs[c.id]=[]});S.stories=[];S.boards={};RAWI=[];RAWL=[];renderMe();renderList();setSheet('signin');return}
 FB.uid=u.uid;FB.email=(u.email||'').toLowerCase();var F=FB.F,uref=F.doc(FB.db,'users',u.uid);
 F.getDoc(uref).then(function(snap){var name=snap.exists()?snap.data().name:'';
 if(!name){name=cleanName(u.displayName||FB.email.split('@')[0])||'Member';return F.setDoc(uref,{name:name,createdAt:F.serverTimestamp()}).then(function(){return name})}return name})
@@ -622,7 +679,8 @@ CH.forEach(function(c){if(c.sp)return;var first=true;
 UN.push(F.onSnapshot(F.query(F.collection(db,'rooms',c.id,'messages'),F.orderBy('ts','desc'),F.limit(100)),function(snap){onRoom(c.id,snap,first);first=false},er))});
 UN.push(F.onSnapshot(F.query(F.collection(db,'stories'),F.orderBy('createdAt','asc')),onStories,er));
 UN.push(F.onSnapshot(F.collection(db,'boardItems'),onItems,er));
-UN.push(F.onSnapshot(F.collection(db,'boardLinks'),onLinks,er))}
+UN.push(F.onSnapshot(F.collection(db,'boardLinks'),onLinks,er));
+UN.push(F.onSnapshot(F.collection(db,'profiles'),onProfiles,er))}
 /* ---- reading + cleaning remote data (never trust it) ---- */
 function cleanR(r){var o={};RX.forEach(function(x){var a=r&&r[x[0]];if(Array.isArray(a)&&a.length)o[x[0]]=a.slice(0,200).map(function(n){return String(n).slice(0,40)})});return o}
 function cleanRef(r){return r&&typeof r==='object'?{u:String(r.u||'').slice(0,40),t:String(r.t||'').slice(0,2000),img:safeImg(r.img)||undefined,ts:Number(r.ts)||0,ed:r.ed===true}:undefined}
@@ -630,7 +688,7 @@ function cleanMsg(d){var x=d.data({serverTimestamps:'estimate'});var ts=x.ts&&x.
 return{id:d.id,uid:String(x.uid||''),u:String(x.u||'?').slice(0,40),t:String(x.t||'').slice(0,2000),ts:ts,ed:x.ed===true,img:safeImg(x.img)||undefined,ref:cleanRef(x.ref),sys:x.sys===true||undefined,r:cleanR(x.r)}}
 function onRoom(id,snap,first){var prev=S.msgs[id]||[],seen={};prev.forEach(function(m){seen[m.id]=1});
 var arr=snap.docs.map(cleanMsg).reverse(),added=arr.filter(function(m){return !seen[m.id]});S.msgs[id]=arr;
-if(!first){added.forEach(function(m){if(m.uid===FB.uid)return;if(!m.sys&&m.ed&&isEvery(m.t))mentionAlert(id,m.u,m.t);if(S.cur!==id||document.hidden)S.unread[id]=(S.unread[id]||0)+1})}
+if(!first){added.forEach(function(m){if(m.uid===FB.uid)return;if(!m.sys&&m.ed&&isEvery(m.t))mentionAlert(id,dn(m),m.t);if(S.cur!==id||document.hidden)S.unread[id]=(S.unread[id]||0)+1})}
 if(S.cur===id){var el=$('msgs'),near=el.scrollHeight-el.scrollTop-el.clientHeight<140,own=added.some(function(m){return m.uid===FB.uid});renderMsgs(true);if(near||own)el.scrollTop=1e9}
 renderList()}
 function cleanStory(d){var x=d.data({serverTimestamps:'estimate'}),c={};CK.forEach(function(k){if(x.c&&x.c[k[0]]===true)c[k[0]]=true});
@@ -702,6 +760,57 @@ Promise.all([navigator.serviceWorker.register('firebase-messaging-sw.js',{scope:
 return M.isSupported().then(function(ok){if(!ok)return;return M.getToken(M.getMessaging(FB.app),{vapidKey:JK.vapidKey,serviceWorkerRegistration:r[0]}).then(function(tok){
 if(!tok)return;return pushCall('/register',{token:tok})})})}).catch(function(e){PUSHREG=false;console.warn('Push registration failed',e)})}
 if(FBON&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='open-room'&&CH.some(function(c){return c.id===d.room&&!c.sp}))openRoom(d.room)});
+
+/* ===== Profile: photo, display name, bio, color ===== */
+var PE=null,PCW=240,PD=null;
+function cleanProf(d){var x=d.data();return{name:cleanName(x.name),photo:safeAv(x.photo),color:/^#[0-9a-fA-F]{6}$/.test(x.color||'')?x.color:'',bio:ctrlClean(x.bio,80)}}
+function onProfiles(snap){var P={};snap.docs.forEach(function(d){P[d.id]=cleanProf(d)});PROF=P;if(FB&&FB.uid&&P[FB.uid]&&P[FB.uid].name)S.me=P[FB.uid].name;afterProf()}
+function afterProf(){renderMe();renderList();var c=CH.filter(function(x){return x.id===S.cur})[0];if(c&&!c.sp)renderMsgs(true)}
+function openProf(){if(FBON&&(!FB||!FB.uid))return;var p=myProf();
+PE={bio:p.bio||'',color:p.color||null,photo:safeAv(p.photo),img:null,zoom:1,ox:0,oy:0,dirty:false};
+$('pname').value=S.me||'';$('pbio').value=PE.bio;$('pedt').style.display=FBON?'none':'';$('pout').style.display=FBON?'':'none';
+buildCols();drawCrop();$('psh').classList.remove('off');
+if(PE.photo){var im=new Image();im.onload=function(){if(PE&&!PE.dirty){PE.img=im;drawCrop()}};im.src=PE.photo}}
+function closeProf(){var e=$('psh');if(e)e.classList.add('off');PE=null;PD=null}
+function buildCols(){var h='<button type="button" class="pc auto'+(PE.color?'':' on')+'" data-c="" aria-label="Automatic color" title="Automatic">A</button>';
+PCOL.forEach(function(c){h+='<button type="button" class="pc'+(PE.color===c?' on':'')+'" data-c="'+c+'" style="background:'+c+'" aria-label="Color '+c+'"></button>'});$('pcols').innerHTML=h}
+function cropGeom(){var im=PE&&PE.img;if(!im)return null;var cover=Math.max(PCW/im.width,PCW/im.height),sc=cover*PE.zoom,w=im.width*sc,h=im.height*sc,mx=(w-PCW)/2,my=(h-PCW)/2;PE.ox=clampN(PE.ox,-mx,mx);PE.oy=clampN(PE.oy,-my,my);return{w:w,h:h}}
+function paintAv(cx,k){var nm=cleanName($('pname').value)||S.me||'?',bg=PE.color||col(nm),g=cropGeom(),z=PCW*k;cx.clearRect(0,0,z,z);
+if(g){cx.fillStyle='#fff';cx.fillRect(0,0,z,z);cx.drawImage(PE.img,((PCW-g.w)/2+PE.ox)*k,((PCW-g.h)/2+PE.oy)*k,g.w*k,g.h*k)}
+else{cx.fillStyle=bg;cx.fillRect(0,0,z,z);cx.fillStyle=inkOn(bg);cx.font='800 '+(z*.46)+'px "Source Sans 3",Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(ini(nm),z/2,z/2+z*.03)}}
+function drawCrop(){if(!PE)return;var c=$('pcv');c.width=c.height=PCW;paintAv(c.getContext('2d'),1);$('pz').disabled=!PE.img;$('pz').value=PE.zoom;$('prm').style.display=(PE.img||PE.photo)?'':'none';$('phint').textContent=PE.img?'Drag to reposition. Use the slider to zoom.':'Upload a photo, or pick a color for your initial.'}
+function exportPhoto(){if(!PE.dirty)return PE.photo||'';if(!PE.img)return '';var c=document.createElement('canvas');c.width=c.height=192;paintAv(c.getContext('2d'),192/PCW);var q=[.85,.72,.6,.48],u='';for(var i=0;i<q.length;i++){u=c.toDataURL('image/jpeg',q[i]);if(u.length<60000)break}return safeAv(u)}
+$('pcols').onclick=function(e){var b=e.target.closest('.pc');if(!b||!PE)return;PE.color=b.dataset.c||null;buildCols();drawCrop()};
+$('pname').addEventListener('input',function(){if(PE&&!PE.img)drawCrop()});
+$('pup').onclick=function(){$('pfile').click()};
+$('pfile').onchange=function(){var f=this.files[0];this.value='';if(!f||!PE)return;
+var r=new FileReader();r.onerror=function(){toast('Could not read that file')};
+r.onload=function(){var im=new Image();im.onerror=function(){toast('Could not read that image')};im.onload=function(){if(!PE)return;PE.img=im;PE.zoom=1;PE.ox=0;PE.oy=0;PE.dirty=true;drawCrop()};im.src=r.result};r.readAsDataURL(f)};
+$('prm').onclick=function(){if(!PE)return;PE.img=null;PE.photo='';PE.dirty=true;PE.zoom=1;PE.ox=0;PE.oy=0;drawCrop()};
+$('pz').oninput=function(){if(!PE)return;PE.zoom=parseFloat(this.value)||1;PE.dirty=true;drawCrop()};
+$('pcv').addEventListener('pointerdown',function(e){if(!PE||!PE.img)return;PD={x:e.clientX,y:e.clientY,ox:PE.ox,oy:PE.oy,id:e.pointerId};try{this.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+$('pcv').addEventListener('pointermove',function(e){if(!PD||!PE||e.pointerId!==PD.id)return;var k=PCW/this.getBoundingClientRect().width;PE.ox=PD.ox+(e.clientX-PD.x)*k;PE.oy=PD.oy+(e.clientY-PD.y)*k;PE.dirty=true;drawCrop()});
+['pointerup','pointercancel'].forEach(function(n){$('pcv').addEventListener(n,function(){PD=null})});
+$('pcv').addEventListener('wheel',function(e){if(!PE||!PE.img)return;e.preventDefault();PE.zoom=clampN(PE.zoom-e.deltaY*.002,1,3);PE.dirty=true;drawCrop()},{passive:false});
+$('psave').onclick=function(){if(!PE)return;var n=cleanName($('pname').value);if(!n){toast('Add a display name');$('pname').focus();return}
+var bio=ctrlClean($('pbio').value,80),photo=exportPhoto(),color=PE.color&&/^#[0-9a-f]{6}$/i.test(PE.color)?PE.color:'';
+var btn=this;btn.disabled=true;btn.textContent='Saving…';var done=function(){btn.disabled=false;btn.textContent='Save profile'};
+if(FBON){var F=FB.F,db=FB.db,b=F.writeBatch(db);
+b.set(F.doc(db,'users',FB.uid),{name:n},{merge:true});
+b.set(F.doc(db,'profiles',FB.uid),strip({name:n,photo:photo||undefined,color:color||undefined,bio:bio||undefined,updatedAt:F.serverTimestamp()}));
+b.commit().then(function(){done();S.me=n;PROF[FB.uid]={name:n,photo:photo,color:color,bio:bio};afterProf();closeProf();toast('Profile saved')}).catch(function(e){done();fbErr(e,'Could not save profile')});return}
+var old=S.me;S.me=n;S.prof={photo:photo,color:color,bio:bio};
+if(old&&old!==n)Object.keys(S.msgs).forEach(function(k){S.msgs[k].forEach(function(m){if(m.u===old)m.u=n})});
+save();done();afterProf();closeProf();toast('Profile saved')};
+$('pcancel').onclick=closeProf;
+$('psh').addEventListener('click',function(e){if(e.target===this)closeProf()});
+$('pout').onclick=function(){closeProf();if(FB)FB.A.signOut(FB.auth)};
+$('pedt').onclick=function(){closeProf();$('nick').value=S.me||'';$('sheet').classList.remove('off');$('nick').focus()};
+function showProf(m){var p=pof(m),n=dn(m);
+$('pvc').innerHTML=avHtml(n,p,'xl')+'<h3>'+esc(n)+(m.ed?SH:'')+'</h3>'+(m.ed?'<small class="org">'+ORG+'</small>':'')+'<p>'+(p&&p.bio?esc(p.bio):'<span style="opacity:.6">No bio yet.</span>')+'</p>'+(isMine(m)?'<button type="button" id="pvedit">Edit my profile</button>':'');
+$('pvw').classList.remove('off')}
+$('pvw').addEventListener('click',function(e){var id=e.target.id;if(e.target===this||id==='pvx')this.classList.add('off');else if(id==='pvedit'){this.classList.add('off');openProf()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeProf();$('pvw').classList.add('off')}if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('data-pa')){e.preventDefault();e.target.click()}});
 
 load();renderMe();renderList();
 if(FBON)fbBoot();else if(S.me){$('sheet').classList.add('off')}
