@@ -2,6 +2,15 @@ name = "jourknows-push"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
+# Keep the workers.dev address on: the chat calls the push worker there. (Adding "routes" turns it off unless this says true.)
+workers_dev = true
+
+# Shared Breaking Updates open as https://chat.jourknowsph.com/s/<id>. "custom_domain" makes Cloudflare create the DNS
+# record and certificate for chat.jourknowsph.com for you, and this worker answers it directly (nothing else in front).
+routes = [
+  { pattern = "chat.jourknowsph.com", custom_domain = true }
+]
+
 [vars]
 PROJECT_ID = "jourknows-community"
 ALLOWED_ORIGINS = "https://jourknowsph.com,https://jourknows.github.io"

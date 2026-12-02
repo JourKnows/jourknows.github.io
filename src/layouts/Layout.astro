@@ -4,10 +4,19 @@ import "@styles/base.css";
 import { ViewTransitions } from "astro:transitions";
 
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
-// Changes with every deploy (GitHub sets GITHUB_SHA during the build). The page compares it with the live site.
-const BUILD_ID =
-  (typeof process !== "undefined" && process.env?.GITHUB_SHA?.slice(0, 12)) ||
-  "dev";
+// Changes with every deploy, whichever host builds the site (GitHub Actions, Cloudflare Pages, Vercel, Netlify), and
+// falls back to the build time. The installed web app compares it with the live site. "dev" switches the check off.
+const BUILD_ID = !import.meta.env.PROD
+  ? "dev"
+  : ((typeof process !== "undefined" &&
+      (
+        process.env?.GITHUB_SHA ||
+        process.env?.CF_PAGES_COMMIT_SHA ||
+        process.env?.VERCEL_GIT_COMMIT_SHA ||
+        process.env?.COMMIT_REF ||
+        ""
+      ).slice(0, 12)) ||
+      "") + Date.now().toString(36);
 
 export interface Props {
   title?: string;

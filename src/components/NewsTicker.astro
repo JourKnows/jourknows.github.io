@@ -42,13 +42,21 @@ const items = posts.filter(p => p.title).slice(0, 8);
   const HOLD = 4200;
   const w = window as unknown as { __jkTickerTimer?: number };
 
-  function initTicker() {
+  function stopTicker() {
     if (w.__jkTickerTimer) {
       clearInterval(w.__jkTickerTimer);
       w.__jkTickerTimer = undefined;
     }
+  }
+
+  function initTicker() {
     const root = document.querySelector<HTMLElement>("[data-jk-ticker]");
-    if (!root || root.dataset.jkTickerReady === "1") return;
+    if (!root) {
+      stopTicker(); // left the home page
+      return;
+    }
+    if (root.dataset.jkTickerReady === "1") return; // this exact ticker is already running
+    stopTicker(); // a new ticker replaced the old one
     root.dataset.jkTickerReady = "1";
     const items = Array.from(root.querySelectorAll<HTMLElement>(".jk-ticker-item"));
     if (items.length < 2) return;

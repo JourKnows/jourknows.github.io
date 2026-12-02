@@ -4,6 +4,8 @@
  *
  *   POST /register  { token }        subscribes this device to the "everyone" topic
  *   POST /notify    { room, id }     editors only: pushes the @everyone message with that id
+ *   POST /test      { token }        sends one real push to that device (the bell button)
+ *   GET  /s/<id>    link-preview page for a shared Breaking Update (topic, text, photo), then opens the chat
  *
  * Both calls need the caller's Firebase ID token in "Authorization: Bearer ...".
  * Secret: SERVICE_ACCOUNT (the Firebase service-account JSON). Vars: see wrangler.toml.
@@ -27,7 +29,7 @@ async function accessToken(env) {
   const now = Math.floor(Date.now() / 1000);
   const unsigned = b64uStr(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64uStr(JSON.stringify({
     iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
+    scope: "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
     aud: "https://oauth2.googleapis.com/token",
     iat: now, exp: now + 3600,
   }));
@@ -112,8 +114,33 @@ async function register(body, user, env) {
     headers: { Authorization: "Bearer " + at, access_token_auth: "true", "Content-Type": "application/json" },
     body: JSON.stringify({ to: "/topics/" + TOPIC, registration_tokens: [token] }),
   });
-  if (r.ok) return [200, { ok: true }];
+  if (r.ok) {
+    const j = await r.json().catch(() => ({}));
+    const e = j && j.results && j.results[0] && j.results[0].error;
+    if (e) return [502, { error: "subscribe failed", detail: "token rejected: " + String(e).slice(0, 100) }];
+    return [200, { ok: true }];
+  }
   return [502, { error: "subscribe failed", detail: r.status + " " + (await r.text().catch(() => "")).slice(0, 160) }];
+}
+
+/** Sends a real push straight to ONE device token, so a person can prove push works on their phone. */
+async function test(body, user, env) {
+  const token = String(body.token || "");
+  if (token.length < 20 || token.length > 4096) return [400, { error: "bad token" }];
+  const at = await accessToken(env);
+  const send = await fetch(`https://fcm.googleapis.com/v1/projects/${env.PROJECT_ID}/messages:send`, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: {
+        token,
+        data: { title: "\u2705 Phone alerts work", body: "This is a real push test from JourKnows Community.", room: "", url: env.APP_URL },
+        webpush: { headers: { Urgency: "high", TTL: "300" } },
+      },
+    }),
+  });
+  if (send.ok) return [200, { ok: true }];
+  return [502, { error: "send failed", detail: send.status + " " + (await send.text().catch(() => "")).slice(0, 160) }];
 }
 
 async function notify(body, user, env) {
@@ -158,18 +185,112 @@ async function notify(body, user, env) {
   return [502, { error: "send failed", detail: send.status + " " + (await send.text().catch(() => "")).slice(0, 160) }];
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Share links for Breaking Updates:  GET /s/<messageId>   and   GET /s/<messageId>/image
+// Link previews (iMessage, WhatsApp, Facebook, Telegram, X) do not run JavaScript, so the preview has to be written
+// by a server. This reads the update from Firestore and returns a tiny page whose preview tags carry the update's
+// topic, text and photo; people who open it are sent on to the community chat.
+// Only editor-posted updates in the Breaking Updates room are ever shown.
+// ---------------------------------------------------------------------------------------------------------------
+const escHtml = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const FALLBACK_IMG = "https://jourknowsph.com/icons/icon-512.png";
+
+async function loadUpdate(id, env) {
+  const at = await accessToken(env);
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.PROJECT_ID}/databases/(default)/documents/rooms/breaking/messages/${id}`, {
+    headers: { Authorization: "Bearer " + at },
+  });
+  if (!r.ok) return null;
+  const doc = await r.json(), f = doc.fields || {};
+  if (f.sys && f.sys.booleanValue === true) return null;
+  if (!f.ed || f.ed.booleanValue !== true) return null;
+  return { text: String((f.t && f.t.stringValue) || ""), img: String((f.img && f.img.stringValue) || ""), time: doc.createTime || "" };
+}
+
+/** The topic is the first line (or first sentence) of the update, trimmed to a headline length. */
+function topicOf(text) {
+  const clean = text.replace(/[ \t]+/g, " ").trim();
+  let first = clean.split(/\n/)[0].trim();
+  const m = /^(.{12,}?[.!?:])(\s|$)/.exec(first);
+  if (m) first = m[1].replace(/[:]$/, "");
+  if (first.length > 110) first = first.slice(0, 107).replace(/\s+\S*$/, "") + "...";
+  return first || "Breaking update";
+}
+
+function page({ title, desc, image, url, big, appUrl, body }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)}</title>
+<meta name="description" content="${escHtml(desc)}">
+<meta name="theme-color" content="#000E4B">
+<meta property="og:type" content="article"><meta property="og:site_name" content="JourKnows PH">
+<meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="${escHtml(desc)}">
+<meta property="og:url" content="${escHtml(url)}"><meta property="og:image" content="${escHtml(image)}">
+<meta name="twitter:card" content="${big ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${escHtml(title)}">
+<meta name="twitter:description" content="${escHtml(desc)}"><meta name="twitter:image" content="${escHtml(image)}">
+<style>body{font:17px/1.5 system-ui,-apple-system,sans-serif;color:#000E4B;margin:0;padding:40px 20px;text-align:center}main{max-width:520px;margin:0 auto}
+.tag{display:inline-block;background:#ff3b30;color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 10px;border-radius:6px}
+h1{font-size:22px;margin:14px 0 8px}p{margin:8px 0 22px;color:#334}a.b{display:inline-block;background:#00198D;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px}</style>
+<script>setTimeout(function(){location.replace(${JSON.stringify(appUrl)})},60)</script>
+</head><body><main>${body}<a class="b" href="${escHtml(appUrl)}">Open JourKnows Community</a></main></body></html>`;
+}
+
+async function sharePage(req, url, env) {
+  const parts = url.pathname.split("/").filter(Boolean); // ["s", id, "image"?]
+  const id = parts[1] || "";
+  const wantImage = parts[2] === "image";
+  const app = env.APP_URL || "https://jourknowsph.com/community/";
+  const generic = status => new Response(page({
+    title: "JourKnows Community", desc: "Community chat for campus journalists. Journalism for All.", image: FALLBACK_IMG,
+    url: app, big: false, appUrl: app, body: `<h1>JourKnows Community</h1><p>Community chat for campus journalists.</p>`,
+  }), { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
+  if (!id) return generic(200); // bare /s/ just opens the chat
+  if (!ID_RE.test(id)) return generic(404);
+  let u = null;
+  try { u = await loadUpdate(id, env); } catch (e) { return generic(502); }
+  if (!u) return generic(404);
+
+  if (wantImage) {
+    const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+\/=]+)$/.exec(u.img);
+    if (!m) return Response.redirect(FALLBACK_IMG, 302);
+    const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+    return new Response(bytes, { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=3600" } });
+  }
+  const topic = topicOf(u.text);
+  const flat = u.text.replace(/\s+/g, " ").trim();
+  const rest = flat.length > topic.length + 4 ? flat : "";
+  const desc = (rest ? rest.slice(0, 200) + (rest.length > 200 ? "..." : "") : "Live update from the JourKnows PH desk.") ;
+  const hasImg = /^data:image\//.test(u.img);
+  const self = url.origin + "/s/" + id;
+  const appUrl = app + (app.includes("?") ? "&" : "?") + "m=" + encodeURIComponent(id);
+  return new Response(page({
+    title: "\u{1F6A8} BREAKING: " + topic, desc, image: hasImg ? self + "/image" : FALLBACK_IMG, url: self, big: hasImg, appUrl,
+    body: `<span class="tag">BREAKING</span><h1>${escHtml(topic)}</h1><p>${escHtml(flat.slice(0, 400))}</p>`,
+  }), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+}
+
 export default {
   async fetch(req, env) {
+    const reqUrl = new URL(req.url);
+    // chat.jourknowsph.com is this worker's own address: share links live under /s/, anything else opens the chat.
+    if ((req.method === "GET" || req.method === "HEAD") && reqUrl.hostname === "chat.jourknowsph.com" && !reqUrl.pathname.startsWith("/s/")) {
+      return Response.redirect(env.APP_URL || "https://jourknowsph.com/community/", 302);
+    }
+    if ((req.method === "GET" || req.method === "HEAD") && reqUrl.pathname.startsWith("/s/")) {
+      const res = await sharePage(req, reqUrl, env);
+      const h = new Headers(res.headers);
+      h.set("X-JK-Share", "worker"); // lets you check that jourknowsph.com/s/* really reaches this worker
+      return new Response(res.body, { status: res.status, headers: h });
+    }
     const c = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: c.ok ? 204 : 403, headers: c.headers });
     if (req.method !== "POST" || !c.ok) return json({ error: "forbidden" }, 403, c.headers);
     const path = new URL(req.url).pathname;
-    if (path !== "/register" && path !== "/notify") return json({ error: "not found" }, 404, c.headers);
+    if (path !== "/register" && path !== "/notify" && path !== "/test") return json({ error: "not found" }, 404, c.headers);
     try {
       const user = await verifyUser(req, env);
       if (!user) return json({ error: "sign in required" }, 401, c.headers);
       const body = await req.json().catch(() => ({}));
-      const [status, out] = path === "/register" ? await register(body, user, env) : await notify(body, user, env);
+      const [status, out] = path === "/register" ? await register(body, user, env) : path === "/test" ? await test(body, user, env) : await notify(body, user, env);
       return json(out, status, c.headers);
     } catch (e) {
       return json({ error: "server error", detail: String((e && e.message) || e).slice(0, 160) }, 500, c.headers);

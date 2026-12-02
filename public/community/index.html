@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JourKnows Community</title>
 <meta name="description" content="Community chat for campus journalists. Journalism for All.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JourKnows PH">
+<meta property="og:title" content="JourKnows Community">
+<meta property="og:description" content="Community chat for campus journalists. Journalism for All.">
+<meta property="og:url" content="https://jourknowsph.com/community/">
+<meta property="og:image" content="https://jourknowsph.com/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JourKnows Community">
+<meta name="twitter:description" content="Community chat for campus journalists. Journalism for All.">
+<meta name="twitter:image" content="https://jourknowsph.com/icons/icon-512.png">
 <meta name="theme-color" content="#000E4B">
 <script>(function(){try{var t=JSON.parse(sessionStorage.getItem('jk-tr')||'null');sessionStorage.removeItem('jk-tr');if(t&&t.d==='in'&&Date.now()-t.t<10000)document.documentElement.classList.add('jk-enter')}catch(e){}})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -294,6 +304,7 @@ html.jk-enter .jkc,.jkc.on{display:grid;pointer-events:auto}
 .pvb h3{margin:10px 0 2px}
 .pvb .org{display:block;margin-bottom:8px}
 .pvb p{margin:8px 0 4px}
+@media (max-height:780px){.pcard{padding:14px 18px}.pcard h3{margin-bottom:6px;font-size:17px}.pcrop{width:104px;height:104px;margin-bottom:6px}.card .phint{margin-bottom:4px}.card input[type=range]{margin-bottom:4px}.prow{margin:2px 0 8px}.card .prow button{padding:8px}.pcols{gap:6px;margin-bottom:8px}.card .pc{width:24px;height:24px}.plab{margin-bottom:3px}.pcard input[type=text]{margin-bottom:8px;padding-top:9px;padding-bottom:9px}.pcard #psave{padding-top:11px;padding-bottom:11px}.pcard #pcancel,.pcard #pedt,.pcard #pout{margin-top:6px!important;padding-top:9px;padding-bottom:9px}}
 </style>
 </head>
 <body>
@@ -449,8 +460,9 @@ var arr=S.msgs[c.id]||[],l=arr[arr.length-1],u=S.unread[c.id]||0,pv;
 if(c.sp)pv=toolSub(c.id);else pv=l?esc(dn(l)+': '+(l.ref?'🚨 shared a breaking update':l.t)):c.d;
 h+='<div class="row'+(S.cur===c.id?' on':'')+'" data-id="'+c.id+'"><div class="ic" style="background:'+c.c+'33">'+c.e+'</div><div class="rt"><b>'+c.n+'<i>'+(l&&!c.sp?fmt(l.ts):'')+'</i></b><span>'+pv+(u?'<em class="badge">'+u+'</em>':'')+'</span></div></div>'});
 $('list').innerHTML=h?h+'</div>':'<div class="empty">No rooms found</div>'}
+try{if(/[?&]m=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 var SITE=location.href.split('#')[0],CUR=null,IMGC={},PIMG=null,ORG='JourKnows PH';/* replace SITE with your live news page URL */
-var SHARE='https://jourknowsph.com/s/';
+var SHARE='https://chat.jourknowsph.com/s/';/* chat.jourknowsph.com is the push worker's own address: it writes each update's link preview */
 function shareUrl(m){return m&&m.id?SHARE+m.id:SITE}
 var SH='<svg class="shield" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified editor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#00198D"/><path d="M8 12l3 3 5-6" fill="none" stroke="#F5C84B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function by(m,noav){var n=dn(m);return (noav?'':avHtml(n,pof(m),'xs',1))+'<b>'+esc(n)+'</b>'+(m.ed?SH+'<span class="org"> · '+ORG+'</span>':'')}

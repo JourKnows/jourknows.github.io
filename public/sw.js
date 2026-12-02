@@ -63,7 +63,8 @@ function networkFirstPage(req) {
     let settled = false;
     const fallback = async () => {
       const hit = await caches.match(req, { ignoreSearch: true });
-      return hit || (await caches.match(OFFLINE)) || Response.error();
+      // The offline page only makes sense for a real navigation. For an in-app swap, an error makes Astro do a normal page load instead.
+      return hit || (req.mode === "navigate" ? await caches.match(OFFLINE) : null) || Response.error();
     };
     const timer = setTimeout(async () => {
       if (settled) return;
@@ -121,7 +122,9 @@ self.addEventListener("fetch", event => {
   if (req.headers.has("x-jk-check")) return; // the page's own "is there a new version?" check: straight to the network
 
   const wantsHtml = (req.headers.get("accept") || "").indexOf("text/html") >= 0;
-  if (req.mode === "navigate" || wantsHtml) {
+  const lastPart = url.pathname.split("/").pop() || "";
+  const looksLikePage = lastPart === "" || lastPart.indexOf(".") < 0 || /\.html?$/.test(lastPart);
+  if (req.mode === "navigate" || wantsHtml || looksLikePage) {
     event.respondWith(networkFirstPage(req));
   } else if (url.pathname.indexOf("/_astro/") === 0) {
     event.respondWith(cacheFirst(req));

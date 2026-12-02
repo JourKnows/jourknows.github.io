@@ -1,5 +1,4 @@
 ---
-import { SITE } from "@config";
 import Layout from "@layouts/Layout.astro";
 import AppNavbar from "@components/AppNavbar";
 import AppFooter from "@components/AppFooter.astro";
@@ -7,6 +6,9 @@ import LinkButton from "@components/LinkButton.astro";
 import { getCollection } from "astro:content";
 import getUniqueTags from "@utils/getUniqueTags";
 
+// GitHub Pages serves this page for any address that has no file, which includes shared chat links
+// (jourknowsph.com/s/<id>). Their preview must say "JourKnows Community", not "404", so the head below carries
+// the community tags and the script sends people on to the chat. Real missing pages get their 404 title back.
 const posts = await getCollection("blog");
 const tags = getUniqueTags(posts);
 const navLinks = [
@@ -18,7 +20,26 @@ const navLinks = [
 ];
 ---
 
-<Layout title={`404 Not Found | ${SITE.title}`}>
+<Layout
+  title="JourKnows Community"
+  description="Community chat for campus journalists. Journalism for All."
+  ogImage="icons/icon-512.png"
+  canonicalURL={new URL("/community/", Astro.site).href}
+>
+  <script is:inline>
+    (function () {
+      var m = /^\/s\/([^\/?#]+)/.exec(location.pathname);
+      if (m) {
+        document.documentElement.style.visibility = "hidden";
+        location.replace("/community/?m=" + encodeURIComponent(m[1]));
+      } else if (/^\/s\/?$/.test(location.pathname)) {
+        document.documentElement.style.visibility = "hidden";
+        location.replace("/community/");
+      } else {
+        document.title = "404 Not Found | JourKnows";
+      }
+    })();
+  </script>
   <AppNavbar client:load activeHref="" navLinks={navLinks} />
 
   <main id="main-content">
