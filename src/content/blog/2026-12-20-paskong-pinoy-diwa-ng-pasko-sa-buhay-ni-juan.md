@@ -11,7 +11,7 @@ modDatetime: 2026-12-20
 title: "Paskong Pinoy: Diwa ng Pasko sa buhay ni Juan"
 ogImage: /juan.png
 featured: true
-draft: true
+draft: false
 tags:
   - feature
 description: >-
