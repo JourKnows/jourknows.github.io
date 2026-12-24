@@ -268,6 +268,46 @@ async function sharePage(req, url, env) {
   }), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
 }
 
+// POST /publish { id }: writes a static preview page (and photo) into the website repo, served at /s/<id>/
+async function gh(env, path, init = {}) {
+  return fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`, {
+    ...init,
+    headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "jourknows-push" },
+  });
+}
+const utf8b64 = s => { let b = ""; for (const x of enc.encode(s)) b += String.fromCharCode(x); return btoa(b); };
+async function put(env, path, content) {
+  const r = await gh(env, path, { method: "PUT", body: JSON.stringify({ message: "Share page: " + path, content, branch: "main" }) });
+  if (!r.ok && r.status !== 422) throw new Error("GitHub write failed: " + r.status); // 422 = already there
+}
+async function publish(body, user, env) {
+  const id = String(body.id || "");
+  if (!ID_RE.test(id)) return [400, { error: "bad request" }];
+  if (!env.GITHUB_TOKEN) return [500, { error: "GITHUB_TOKEN secret is not set" }];
+  const u = await loadUpdate(id, env); // editor-posted Breaking Updates only
+  if (!u) return [404, { error: "update not found" }];
+  const dir = "public/community/s/" + id;
+  const there = await gh(env, dir + "/index.html?ref=main");
+  if (there.ok) return [200, { ok: true, created: false }];
+  if (there.status !== 404) return [502, { error: "GitHub check failed: " + there.status }];
+  const site = "https://jourknowsph.com", url = `${site}/community/s/${id}/`;
+  let image = FALLBACK_IMG, big = false;
+  const m = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+\/=]+)$/.exec(u.img);
+  if (m) {
+    const name = "image." + (m[1] === "jpeg" ? "jpg" : m[1]);
+    await put(env, `${dir}/${name}`, m[2]);
+    image = url + name; big = true;
+  }
+  const topic = topicOf(u.text), flat = u.text.replace(/\s+/g, " ").trim();
+  const html = page({
+    title: "\u{1F6A8} BREAKING: " + topic, desc: flat.slice(0, 200) || "Live update from the JourKnows PH desk.",
+    image, url, big, appUrl: `${env.APP_URL}?m=${id}`,
+    body: `<span class="tag">BREAKING</span><h1>${escHtml(topic)}</h1><p>${escHtml(flat.slice(0, 400))}</p>`,
+  });
+  await put(env, dir + "/index.html", utf8b64(html));
+  return [200, { ok: true, created: true }];
+}
+
 export default {
   async fetch(req, env) {
     const reqUrl = new URL(req.url);
@@ -285,12 +325,12 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: c.ok ? 204 : 403, headers: c.headers });
     if (req.method !== "POST" || !c.ok) return json({ error: "forbidden" }, 403, c.headers);
     const path = new URL(req.url).pathname;
-    if (path !== "/register" && path !== "/notify" && path !== "/test") return json({ error: "not found" }, 404, c.headers);
+    if (path !== "/register" && path !== "/notify" && path !== "/test" && path !== "/publish") return json({ error: "not found" }, 404, c.headers);
     try {
       const user = await verifyUser(req, env);
       if (!user) return json({ error: "sign in required" }, 401, c.headers);
       const body = await req.json().catch(() => ({}));
-      const [status, out] = path === "/register" ? await register(body, user, env) : path === "/test" ? await test(body, user, env) : await notify(body, user, env);
+      const [status, out] = path === "/publish" ? await publish(body, user, env) : path === "/register" ? await register(body, user, env) : path === "/test" ? await test(body, user, env) : await notify(body, user, env);
       return json(out, status, c.headers);
     } catch (e) {
       return json({ error: "server error", detail: String((e && e.message) || e).slice(0, 160) }, 500, c.headers);
