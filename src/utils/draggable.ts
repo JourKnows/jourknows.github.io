@@ -54,7 +54,7 @@ function save() {
 function union() {
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   group.forEach(el => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || getComputedStyle(el).visibility === "hidden") return; // skip closed menu options
     const q = el.getBoundingClientRect();
     if (!q.width) return;
     l = Math.min(l, q.left);

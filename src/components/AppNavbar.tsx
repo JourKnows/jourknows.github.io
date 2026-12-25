@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import useBreakpoint from "../utils/useBreakpoint";
 import CommunityFab, { CommunityArriveGuard } from "./CommunityFab";
+import FabMenu from "./FabMenu";
 import { COMMUNITY_HREF as COMMUNITY_PATH, isPlainLeftClick, openCommunity } from "../utils/communityTransition";
 
 export default function AppNavbar({
@@ -381,6 +382,7 @@ export default function AppNavbar({
 
       {/* Floating community chat button (every page, thumb-reachable on mobile) */}
       <CommunityFab />
+      <FabMenu />
     </>
   );
 }
