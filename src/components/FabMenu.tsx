@@ -131,7 +131,9 @@ html .jk-fab .jk-fab-x{ display:none; }
 
 @media (min-width:1024px){ .jgfab, .fabm, html .jkfab, html .jk-fab.jk-fab{ right:calc(24px + var(--jk-gx,0px)); } }
 @media (prefers-reduced-motion:reduce){
-  .fabm, .fabm-face, .jk-scrim, ${PILLS}{ transition:none !important; }
+  .fabm, .jk-scrim, ${PILLS}{ transition:none !important; }
+  /* the icons still fade between sections, just without the zoom and spin */
+  .fabm-face{ scale:1; rotate:0deg; transition:opacity .6s ease; }
   .fabm-ring, .fabm-burst{ display:none; }
 }
 @media print{ .fabm, .jgfab, .jk-scrim{ display:none !important } }
@@ -154,7 +156,6 @@ export default function FabMenu() {
       setSections(prev => (found.length && found.map(s => s.id).join() !== prev.map(s => s.id).join() ? found : prev));
     };
     refresh();
-    if (reducedMotion()) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       refresh(); // "Stories for you" mounts after this button does
