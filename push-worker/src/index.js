@@ -118,6 +118,11 @@ async function register(body, user, env) {
     const j = await r.json().catch(() => ({}));
     const e = j && j.results && j.results[0] && j.results[0].error;
     if (e) return [502, { error: "subscribe failed", detail: "token rejected: " + String(e).slice(0, 100) }];
+    // Remember whose device this is, for @name mentions
+    await fetch(`${dbUrl(env)}/users/${user.uid}/tokens/${encodeURIComponent(token)}`, {
+      method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { uid: { stringValue: user.uid } } }),
+    });
     return [200, { ok: true }];
   }
   return [502, { error: "subscribe failed", detail: r.status + " " + (await r.text().catch(() => "")).slice(0, 160) }];
@@ -141,6 +146,46 @@ async function test(body, user, env) {
   });
   if (send.ok) return [200, { ok: true }];
   return [502, { error: "send failed", detail: send.status + " " + (await send.text().catch(() => "")).slice(0, 160) }];
+}
+
+const dbUrl = env => `https://firestore.googleapis.com/v1/projects/${env.PROJECT_ID}/databases/(default)/documents`;
+
+// POST /mention { room, id, uids }: pushes to the devices of people @named in the caller's own message
+async function mention(body, user, env) {
+  const room = String(body.room || ""), id = String(body.id || "");
+  const uids = [...new Set(Array.isArray(body.uids) ? body.uids.map(String) : [])].filter(u => /^[A-Za-z0-9]{1,128}$/.test(u)).slice(0, 5);
+  if (!ROOMS[room] || !ID_RE.test(id) || !uids.length) return [400, { error: "bad request" }];
+  const auth = { Authorization: "Bearer " + await accessToken(env), "Content-Type": "application/json" };
+  const docUrl = `${dbUrl(env)}/rooms/${room}/messages/${id}`;
+  const r = await fetch(docUrl, { headers: auth });
+  if (!r.ok) return [404, { error: "message not found" }];
+  const doc = await r.json(), f = doc.fields || {};
+  if (!f.uid || f.uid.stringValue !== user.uid) return [403, { error: "not your message" }];
+  if (f.mentioned || Date.now() - Date.parse(doc.createTime) > 10 * 60 * 1000) return [200, { ok: true, skipped: true }];
+  const claim = await fetch(`${docUrl}?updateMask.fieldPaths=mentioned&currentDocument.updateTime=${encodeURIComponent(doc.updateTime)}`,
+    { method: "PATCH", headers: auth, body: JSON.stringify({ fields: { mentioned: { booleanValue: true } } }) });
+  if (!claim.ok) return [200, { ok: true, skipped: true }];
+  const text = String((f.t && f.t.stringValue) || ""), low = text.toLowerCase();
+  const sender = String((f.u && f.u.stringValue) || "").slice(0, 40);
+  let sent = 0;
+  for (const uid of uids) {
+    const p = await fetch(`${dbUrl(env)}/profiles/${uid}`, { headers: auth });
+    const name = p.ok ? (await p.json()).fields?.name?.stringValue : "";
+    if (!name || !low.includes("@" + name.toLowerCase())) continue;
+    const t = await fetch(`${dbUrl(env)}/users/${uid}/tokens?pageSize=5`, { headers: auth });
+    for (const d of (t.ok && (await t.json()).documents) || []) {
+      const token = decodeURIComponent(d.name.split("/").pop());
+      const s = await fetch(`https://fcm.googleapis.com/v1/projects/${env.PROJECT_ID}/messages:send`, {
+        method: "POST", headers: auth,
+        body: JSON.stringify({ message: { token,
+          data: { title: `💬 ${sender} mentioned you · ${ROOMS[room]}`, body: text.replace(/\s+/g, " ").slice(0, 140), room, url: env.APP_URL },
+          webpush: { headers: { Urgency: "high", TTL: "3600" } } } }),
+      });
+      if (s.ok) sent++;
+      else if (s.status === 404) await fetch(`https://firestore.googleapis.com/v1/${d.name}`, { method: "DELETE", headers: auth });
+    }
+  }
+  return [200, { ok: true, sent }];
 }
 
 async function notify(body, user, env) {
@@ -325,12 +370,12 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: c.ok ? 204 : 403, headers: c.headers });
     if (req.method !== "POST" || !c.ok) return json({ error: "forbidden" }, 403, c.headers);
     const path = new URL(req.url).pathname;
-    if (path !== "/register" && path !== "/notify" && path !== "/test" && path !== "/publish") return json({ error: "not found" }, 404, c.headers);
+    if (path !== "/register" && path !== "/notify" && path !== "/test" && path !== "/publish" && path !== "/mention") return json({ error: "not found" }, 404, c.headers);
     try {
       const user = await verifyUser(req, env);
       if (!user) return json({ error: "sign in required" }, 401, c.headers);
       const body = await req.json().catch(() => ({}));
-      const [status, out] = path === "/publish" ? await publish(body, user, env) : path === "/register" ? await register(body, user, env) : path === "/test" ? await test(body, user, env) : await notify(body, user, env);
+      const [status, out] = path === "/mention" ? await mention(body, user, env) : path === "/publish" ? await publish(body, user, env) : path === "/register" ? await register(body, user, env) : path === "/test" ? await test(body, user, env) : await notify(body, user, env);
       return json(out, status, c.headers);
     } catch (e) {
       return json({ error: "server error", detail: String((e && e.message) || e).slice(0, 160) }, 500, c.headers);

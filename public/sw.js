@@ -11,12 +11,12 @@
  *
  * Bump VERSION when this file's behaviour changes so old caches are cleared.
  */
-const VERSION = "jk-v3";
+const VERSION = "jk-v4";
 const SHELL = VERSION + "-shell";
 const PAGES = VERSION + "-pages";
 const ASSETS = VERSION + "-assets";
 const OFFLINE = "/offline.html";
-const NAV_TIMEOUT = 4000; // ms to wait for the network before showing a saved page
+const NAV_TIMEOUT = 12000; // ms to wait for the network before showing a saved page
 const MAX_PAGES = 40;
 const MAX_ASSETS = 120;
 

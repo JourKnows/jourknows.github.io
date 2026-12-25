@@ -54,6 +54,8 @@
       try { return new DOMMatrixReadOnly(t).m41; } catch { return 0; }
     };
     const apply = () => {
+      // The page or navbar was swapped out: a detached bar measures 0, so find the new one
+      if (!el.isConnected) { run(); return; }
       const st = document.documentElement.style;
       const er = el.getBoundingClientRect();
       const shifts = new Map(kids.map(k => [k, txOf(k)]));
@@ -120,14 +122,20 @@
       const ro = new ResizeObserver(apply);
       w.__jkNavRO = ro;
       ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
       if (ticker) ro.observe(ticker);
       if (side) ro.observe(side);
     }
     apply();
+    // Phones settle late (hydration, fonts, Safari's bars), so measure again
+    [300, 1000, 2500].forEach(ms => window.setTimeout(apply, ms));
   };
 
   run();
   window.addEventListener("load", run, { once: true });
+  // Re-measure after in-site page changes and when Safari restores the page
+  document.addEventListener("astro:page-load", run);
+  window.addEventListener("pageshow", run);
   document.addEventListener("astro:page-load", run);
   document.addEventListener("astro:after-swap", run);
   window.addEventListener("pageshow", run);
