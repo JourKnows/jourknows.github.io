@@ -1,54 +1,80 @@
 import { useEffect, useRef, useState } from "react";
 import { makeDraggable } from "../utils/draggable";
+import { COMMUNITY_HREF, isPlainLeftClick, openCommunity } from "../utils/communityTransition";
 
 const HREF = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/journgo/`;
 
-// One button that opens into Play JournGo, Stories for you (home page) and Community chat.
-// While closed, its face cross-fades between those sections so people can see what is inside.
-// The three pills stay as their own components; this stylesheet stacks and animates them.
+// One button that stretches into a pill holding Play JournGo, Stories for you (home page)
+// and Community chat. While closed, it takes turns showing an animated drawing of each.
 const Y = (px: number) => `calc(${px}px + env(safe-area-inset-bottom,0px) + var(--jk-gy,0px))`;
-const PILLS = "html .jgfab, html .jkfab, html .jk-fab.jk-fab";
-
-const SECTIONS = [
-  {
-    id: "journgo",
-    label: "Play JournGo",
-    when: ".jgfab",
-    bg: "#e9b020",
-    fg: "#000E4B",
-    icon: "M12 2c3.5 2.5 5 6.5 4 11.5H8C7 8.5 8.5 4.5 12 2ZM8 10.5 5 14v3l3.5-1.5M16 10.5l3 3.5v3l-3.5-1.5M10 17.5 12 22l2-4.5",
-  },
-  {
-    id: "stories",
-    label: "Stories for you",
-    when: ".jk-fab", // home page only
-    bg: "#ffffff",
-    fg: "#000E4B",
-    icon: "M8 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 7v11a3 3 0 0 0 3 3h9M10 8h6M10 12h6",
-  },
-  {
-    id: "chat",
-    label: "Community chat",
-    when: ".jkfab",
-    bg: "#000E4B",
-    fg: "#ffffff",
-    icon: "M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5ZM8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01",
-  },
-];
-const CYCLE_MS = 2800;
+const CYCLE_MS = 3200;
+type Face = "spark" | "journgo" | "stories" | "chat";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const ICONS = {
+  journgo:
+    "M12 2c3.5 2.5 5 6.5 4 11.5H8C7 8.5 8.5 4.5 12 2ZM8 10.5 5 14v3l3.5-1.5M16 10.5l3 3.5v3l-3.5-1.5M10 17.5 12 22l2-4.5",
+  stories: "M8 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 7v11a3 3 0 0 0 3 3h9M10 8h6M10 12h6",
+  chat: "M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5ZM8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01",
+};
+
+/** The vector animations shown on the closed button. */
+function IdleArt({ face }: { face: Face }) {
+  if (face === "spark")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="art-spark">
+        <path className="s1" d="M14 6c.8 4.600 2.400 6.200 7 7-4.600.8-6.200 2.400-7 7-.8-4.600-2.400-6.200-7-7 4.600-.8 6.200-2.400 7-7Z" />
+        <path className="s2" d="M6 2.500c.4 2.100 1.400 3.100 3.500 3.500C7.400 6.400 6.400 7.400 6 9.500 5.600 7.400 4.600 6.400 2.500 6 4.600 5.600 5.600 4.600 6 2.500Z" />
+        <path className="s3" d="M5 14.500c.25 1.300.9 1.950 2.200 2.200-1.300.25-1.950.9-2.200 2.200-.25-1.300-.9-1.950-2.200-2.200 1.300-.25 1.950-.9 2.200-2.200Z" />
+      </svg>
+    );
+  if (face === "journgo")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="art-rocket">
+        <path className="speed v1" d="M4 3v3" />
+        <path className="speed v2" d="M20 5v3" />
+        <g className="ship">
+          <path d="M12 2c3 2.200 4.300 5.600 3.500 9.800h-7C7.700 7.600 9 4.200 12 2ZM8.500 9.200 6 12v2.800l2.900-1.3M15.500 9.200 18 12v2.800l-2.900-1.3" />
+          <circle cx="12" cy="7.500" r="1.400" />
+          <path className="flame" d="M10 14.500c0 2.500 1 4.200 2 5.700 1-1.500 2-3.200 2-5.700" />
+        </g>
+      </svg>
+    );
+  if (face === "stories")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="art-story">
+        <path className="back" d="M3 7v11a3 3 0 0 0 3 3h9" />
+        <g className="page">
+          <rect x="6" y="3" width="14" height="15" rx="2" />
+          <path className="ln l1" pathLength="1" d="M9.500 7.500h7" />
+          <path className="ln l2" pathLength="1" d="M9.500 10.800h7" />
+          <path className="ln l3" pathLength="1" d="M9.500 14.100h4" />
+        </g>
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="art-chat">
+      <g className="bubble">
+        <path d="M21 11.500a8.400 8.400 0 0 1-12.400 7.400L3 21l2.100-5.600A8.400 8.400 0 1 1 21 11.500Z" />
+        <circle className="dot d1" cx="8.700" cy="11.500" r="1.200" />
+        <circle className="dot d2" cx="12.600" cy="11.500" r="1.200" />
+        <circle className="dot d3" cx="16.500" cy="11.500" r="1.200" />
+      </g>
+    </svg>
+  );
+}
 
 /** Full-screen "lift off" that grows out of the JournGo button, then loads the arcade. */
 function launchJournGo(from: DOMRect) {
   const el = document.createElement("div");
   el.className = "jk-launch";
   el.setAttribute("role", "status");
-  el.style.setProperty("--x", `${from.left + 26}px`);
+  el.style.setProperty("--x", `${from.left + from.width / 2}px`);
   el.style.setProperty("--y", `${from.top + from.height / 2}px`);
   const stars = Array.from({ length: 28 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:${(i % 7) * 60}ms"></i>`
   ).join("");
-  el.innerHTML = `${stars}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SECTIONS[0].icon}"/></svg><b>Launching JournGo</b>`;
+  el.innerHTML = `${stars}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.journgo}"/></svg><b>Launching JournGo</b>`;
   document.body.appendChild(el);
   // Coming back with the browser's Back button must not leave the cover on screen.
   window.addEventListener("pageshow", () => el.remove(), { once: true });
@@ -56,36 +82,68 @@ function launchJournGo(from: DOMRect) {
 }
 
 const CSS = `
-.jgfab, .fabm{
-  position:fixed; right:calc(16px + var(--jk-gx,0px)); z-index:150; display:flex; align-items:center;
-  height:48px; border-radius:999px; box-shadow:0 8px 24px rgba(0,14,75,.3); cursor:pointer;
+.fabm-dock{
+  position:fixed; right:calc(16px + var(--jk-gx,0px)); bottom:${Y(20)}; z-index:152; width:56px; height:56px;
+  filter:drop-shadow(0 6px 14px rgba(0,14,75,.28));
   -webkit-tap-highlight-color:transparent; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none;
 }
-.fabm{ bottom:${Y(20)}; width:56px; height:56px; justify-content:center; background:#000E4B; color:#fff; border:2px solid #e9b020; }
-.fabm{ isolation:isolate; transition:scale .2s cubic-bezier(.34,1.56,.64,1); }
-.fabm:hover{ scale:1.08; }
-.fabm:active{ scale:.9; }
+.fabm{ position:absolute; inset:0; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:#e8efff; color:#000E4B; cursor:pointer; transition:scale .2s ease; }
+.fabm:active{ scale:.92; }
+.fabm svg, .fabm-item svg{ fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
-/* Section faces, stacked on top of each other and cross-faded */
-.fabm-face{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; border-radius:inherit;
-  opacity:0; scale:.55; rotate:-30deg; transition:opacity .6s ease, scale .6s cubic-bezier(.34,1.56,.64,1), rotate .6s cubic-bezier(.34,1.56,.64,1); }
-.fabm-face.on{ opacity:1; scale:1; rotate:0deg; }
-.fabm svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+/* One face at a time: the old one leaves before the next arrives, so they never overlap */
+.fabm-face{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  opacity:0; transform:scale(.6); transition:opacity .18s ease, transform .18s ease; }
+.fabm-face.on{ opacity:1; transform:scale(1); transition:opacity .25s ease .18s, transform .35s cubic-bezier(.34,1.56,.64,1) .18s; }
+.fabm-face svg{ width:30px; height:30px; overflow:visible; }
 
-/* Soft pulse around the closed button, and a ripple on every tap */
-.fabm-ring{ position:absolute; inset:-2px; border-radius:inherit; border:2px solid #e9b020; pointer-events:none; z-index:-1; animation:jk-ring ${CYCLE_MS}ms ease-out infinite; }
-.fabm-burst{ position:absolute; inset:0; border-radius:inherit; background:rgba(233,176,32,.55); pointer-events:none; z-index:-1; animation:jk-burst .65s ease-out both; }
-@keyframes jk-ring{ 0%{ opacity:.9; transform:scale(1); } 70%,100%{ opacity:0; transform:scale(1.6); } }
-@keyframes jk-burst{ from{ opacity:1; transform:scale(1); } to{ opacity:0; transform:scale(3.2); } }
-html.jk-menu .fabm-ring{ display:none; }
+/* The pill and the little neck that joins it to the button */
+.fabm-pill{ position:absolute; left:0; bottom:62px; width:56px; padding:4px 0; border-radius:28px; background:#e8efff;
+  display:flex; flex-direction:column; align-items:center; transform-origin:50% 100%;
+  visibility:hidden; opacity:0; transform:translateY(20px) scale(.6,.2);
+  transition:transform .28s ease, opacity .2s ease, visibility 0s .28s; }
+.fabm-neck{ position:absolute; left:16px; bottom:52px; width:24px; height:14px; fill:#e8efff; pointer-events:none;
+  transform-origin:50% 100%; transform:scaleY(0); opacity:0; transition:transform .15s ease, opacity .15s ease; }
+html.jk-menu .fabm-pill{ visibility:visible; opacity:1; transform:none;
+  transition:transform .42s cubic-bezier(.34,1.4,.64,1), opacity .15s ease, visibility 0s; }
+html.jk-menu .fabm-neck{ transform:none; opacity:1; transition:transform .25s ease .1s, opacity .1s ease .1s; }
 
-/* Dimmed, blurred page behind the open menu */
-.jk-scrim{ position:fixed; inset:0; z-index:149; visibility:hidden; opacity:0;
-  background:radial-gradient(circle at var(--sx,90%) var(--sy,90%), rgba(233,176,32,.35), rgba(0,14,75,.72) 55%);
-  -webkit-backdrop-filter:blur(10px) saturate(130%); backdrop-filter:blur(10px) saturate(130%);
-  clip-path:circle(0 at var(--sx,90%) var(--sy,90%));
-  transition:clip-path .45s ease, opacity .35s ease, visibility 0s .45s; }
-html.jk-menu .jk-scrim{ visibility:visible; opacity:1; clip-path:circle(150% at var(--sx,90%) var(--sy,90%)); transition:clip-path .6s cubic-bezier(.22,1,.36,1), opacity .25s ease; }
+.fabm-item{ position:relative; width:48px; height:48px; padding:0; border:0; border-radius:50%; background:transparent; color:#000E4B;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+.fabm-item:hover{ color:#000E4B; background:rgba(0,14,75,.08); }
+.fabm-item:active{ background:rgba(0,14,75,.16); }
+.fabm-item svg{ width:23px; height:23px; }
+.fabm-item b{ position:absolute; right:calc(100% + 12px); top:50%; translate:0 -50%; padding:6px 10px; border-radius:999px; background:#e8efff;
+  font-size:12px; line-height:1; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .15s ease; }
+.fabm-item:focus-visible b{ opacity:1; }
+@media (hover:hover){ .fabm-item:hover b{ opacity:1; } }
+.fabm:focus-visible, .fabm-item:focus-visible{ outline:3px solid #000E4B; outline-offset:-3px; }
+.is-drag, .is-drag .fabm{ cursor:grabbing; }
+
+/* Idle vector animations */
+.art-spark path{ fill:currentColor; stroke:none; transform-box:fill-box; transform-origin:center; animation:jk-twinkle 1.6s ease-in-out infinite; }
+.art-spark .s2{ animation-delay:-.5s; } .art-spark .s3{ animation-delay:-1.1s; }
+@keyframes jk-twinkle{ 50%{ transform:scale(.65) rotate(20deg); } }
+.art-rocket .ship{ animation:jk-hover 1.4s ease-in-out infinite; }
+.art-rocket .flame{ stroke:#e9a100; transform-box:fill-box; transform-origin:50% 0; animation:jk-flame .28s ease-in-out infinite alternate; }
+.art-rocket .speed{ animation:jk-speed .8s linear infinite; } .art-rocket .v2{ animation-delay:-.4s; }
+@keyframes jk-hover{ 50%{ transform:translateY(-2px); } }
+@keyframes jk-flame{ from{ transform:scaleY(.55); } to{ transform:scaleY(1.1); } }
+@keyframes jk-speed{ from{ transform:translateY(-2px); opacity:0; } 40%{ opacity:.7; } to{ transform:translateY(12px); opacity:0; } }
+.art-story .page{ transform-origin:6px 18px; animation:jk-page 1.6s ease-in-out infinite; }
+.art-story .ln{ stroke-dasharray:1 1; animation:jk-write 2.4s ease-in-out infinite; }
+.art-story .l2{ animation-delay:.18s; } .art-story .l3{ animation-delay:.36s; }
+@keyframes jk-page{ 50%{ transform:rotate(5deg); } }
+@keyframes jk-write{ 0%{ stroke-dashoffset:1; opacity:0; } 8%{ opacity:1; } 40%,85%{ stroke-dashoffset:0; opacity:1; } 100%{ stroke-dashoffset:0; opacity:0; } }
+.art-chat .bubble{ transform-origin:3px 21px; animation:jk-talk 1.8s ease-in-out infinite; }
+.art-chat .dot{ fill:currentColor; stroke:none; animation:jk-type 1.1s ease-in-out infinite; }
+.art-chat .d2{ animation-delay:.15s; } .art-chat .d3{ animation-delay:.3s; }
+@keyframes jk-talk{ 50%{ transform:scale(1.06) rotate(-4deg); } }
+@keyframes jk-type{ 0%,60%,100%{ transform:translateY(0); opacity:.45; } 30%{ transform:translateY(-2.5px); opacity:1; } }
+
+/* The original Community chat and Stories buttons stay mounted but unseen; the pill replaces them */
+html .jkfab.jkfab, html .jkfab.jkfab *, html .jk-fab.jk-fab, html .jk-fab.jk-fab .jk-fab-main, html .jk-fab.jk-fab .jk-fab-x{
+  visibility:hidden !important; pointer-events:none !important; box-shadow:none !important; animation:none !important; }
 
 /* JournGo launch cover */
 .jk-launch{ position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:36px; overflow:hidden;
@@ -96,81 +154,44 @@ html.jk-menu .jk-scrim{ visibility:visible; opacity:1; clip-path:circle(150% at 
 @keyframes jk-open{ from{ clip-path:circle(0 at var(--x) var(--y)); } to{ clip-path:circle(150% at var(--x) var(--y)); } }
 @keyframes jk-lift{ 0%{ transform:translateY(20px) scale(.8); } 45%{ transform:translateY(16px) scale(1.05); } 100%{ transform:translateY(-70vh) scale(1.15); } }
 @keyframes jk-star{ from{ transform:translateY(-40px); opacity:0; } 50%{ opacity:1; } to{ transform:translateY(120px); opacity:0; } }
-.jgfab{ padding:0 18px 0 12px; background:#e9b020; border:1px solid rgba(0,14,75,.2); color:#000E4B; text-decoration:none; }
-.jgfab:hover{ color:#000E4B; }
-.jgfab svg{ width:28px; height:28px; flex:none; }
-.jgfab-lb{ margin-left:10px; white-space:nowrap; font-weight:700; font-size:12px; line-height:1; letter-spacing:.06em; text-transform:uppercase; }
-.fabm:focus-visible, .jgfab:focus-visible{ outline:3px solid #000E4B; outline-offset:2px; }
-.fabm.is-drag, .jgfab.is-drag{ cursor:grabbing; }
-
-html .jkfab{ bottom:${Y(86)}; }
-html .jk-fab.jk-fab{ bottom:${Y(144)}; }
-html .jgfab{ bottom:${Y(144)}; }
-html:has(.jk-fab) .jgfab{ bottom:${Y(202)}; }
-/* Closed: each option is tucked down into the main button. Open: they spring out one after another. */
-${PILLS}{ visibility:hidden; opacity:0; pointer-events:none; scale:.3; transform-origin:right center;
-  transition:opacity .2s ease, translate .25s ease, scale .25s ease, visibility 0s .25s; }
-html .jkfab{ translate:0 66px; }
-html .jk-fab.jk-fab{ translate:0 124px; }
-html .jgfab{ translate:0 124px; }
-html:has(.jk-fab) .jgfab{ translate:0 182px; }
-html.jk-menu .jgfab, html.jk-menu .jkfab, html.jk-menu .jk-fab.jk-fab{ visibility:visible; opacity:1; pointer-events:auto; z-index:151; translate:0 0; scale:1;
-  transition:opacity .25s ease var(--d), translate .5s cubic-bezier(.34,1.56,.64,1) var(--d), scale .5s cubic-bezier(.34,1.56,.64,1) var(--d), visibility 0s; }
-html.jk-menu .jkfab{ --d:.04s; }
-html.jk-menu .jk-fab.jk-fab{ --d:.11s; }
-html.jk-menu .jgfab{ --d:.18s; }
-html.jk-menu .fabm{ z-index:152; }
-html.jk-menu .jgfab:hover, html.jk-menu .jkfab:hover, html.jk-menu .jk-fab.jk-fab:hover{ scale:1.07; --d:0s; }
-html.jk-menu .jgfab:active, html.jk-menu .jkfab:active, html.jk-menu .jk-fab.jk-fab:active{ scale:.94; --d:0s; }
-
-/* Inside the menu every option keeps its label */
-html .jkfab.jkfab{ padding:0 18px 0 12px; }
-html .jkfab .jkfab-lb, html .jk-fab.jk-fab .jk-fab-text{ max-width:160px; opacity:1; margin-left:10px; }
-html .jk-fab.jk-fab .jk-fab-main{ padding:0 18px 0 12px; }
-html .jk-fab .jk-fab-x{ display:none; }
-
-@media (min-width:1024px){ .jgfab, .fabm, html .jkfab, html .jk-fab.jk-fab{ right:calc(24px + var(--jk-gx,0px)); } }
+@media (min-width:1024px){ .fabm-dock{ right:calc(24px + var(--jk-gx,0px)); } }
 @media (prefers-reduced-motion:reduce){
-  .fabm, .jk-scrim, ${PILLS}{ transition:none !important; }
-  /* the icons still fade between sections, just without the zoom and spin */
-  .fabm-face{ scale:1; rotate:0deg; transition:opacity .6s ease; }
-  .fabm-ring, .fabm-burst{ display:none; }
+  .fabm, .fabm-pill, .fabm-neck{ transition:none !important; }
+  .fabm-face, .fabm-face.on{ transform:none; }
+  .fabm-face svg *{ animation:none !important; }
 }
-@media print{ .fabm, .jgfab, .jk-scrim{ display:none !important } }
+@media print{ .fabm-dock{ display:none !important } }
 `;
 
 export default function FabMenu() {
-  const ref = useRef<HTMLAnchorElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [sections, setSections] = useState([SECTIONS[0], SECTIONS[2]]);
-  const [tick, setTick] = useState(0);
-  const [taps, setTaps] = useState(0);
-  const current = sections[tick % sections.length];
+  const [hasStories, setHasStories] = useState(false);
+  const [face, setFace] = useState<Face>("spark");
 
-  // Cross-fade to the next section while the menu is closed.
+  // "Stories for you" only exists on the home page, and mounts after this button does.
+  const findStories = () => setHasStories(!!document.querySelector(".jk-fab"));
+
+  // Take turns while the menu is closed. Open always shows the sparkle.
   useEffect(() => {
-    if (open) return;
-    const refresh = () => {
-      const found = SECTIONS.filter(s => document.querySelector(s.when));
-      setSections(prev => (found.length && found.map(s => s.id).join() !== prev.map(s => s.id).join() ? found : prev));
-    };
-    refresh();
+    findStories();
+    if (open) return setFace("spark");
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      refresh(); // "Stories for you" mounts after this button does
-      setTick(t => t + 1);
+      findStories();
+      const order: Face[] = document.querySelector(".jk-fab")
+        ? ["spark", "journgo", "stories", "chat"]
+        : ["spark", "journgo", "chat"];
+      setFace(f => order[(order.indexOf(f) + 1) % order.length]);
     }, CYCLE_MS);
     return () => window.clearInterval(timer);
   }, [open]);
 
   const onToggle = () => {
-    const r = toggle.current!.getBoundingClientRect();
-    // The blurred backdrop grows from wherever the button currently sits.
-    document.documentElement.style.setProperty("--sx", `${r.left + r.width / 2}px`);
-    document.documentElement.style.setProperty("--sy", `${r.top + r.height / 2}px`);
     navigator.vibrate?.(10);
-    setTaps(n => n + 1);
+    findStories();
     setOpen(o => !o);
   };
 
@@ -179,6 +200,20 @@ export default function FabMenu() {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reducedMotion()) return;
     e.preventDefault();
     launchJournGo(e.currentTarget.getBoundingClientRect());
+  };
+
+  const onStories = () => {
+    const el = document.querySelector<HTMLElement>(".jk-fab .jk-fab-main") ?? document.querySelector<HTMLElement>(".jk-fab");
+    // Next tick, so this click has finished before the stories panel starts listening for outside clicks.
+    window.setTimeout(() => el?.click(), 0);
+  };
+
+  const onChat = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainLeftClick(e)) return;
+    e.preventDefault();
+    // Measured now, before the pill folds away, so the circle grows from the icon that was tapped.
+    const r = e.currentTarget.getBoundingClientRect();
+    openCommunity({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
 
   useEffect(() => {
@@ -207,10 +242,10 @@ export default function FabMenu() {
     };
   }, [open]);
 
-  // Drags together with the options.
+  // The button and the open pill drag as one piece.
   useEffect(() => {
-    const a = ref.current && makeDraggable(ref.current);
-    const b = toggle.current && makeDraggable(toggle.current);
+    const a = dock.current && makeDraggable(dock.current, { ignore: ".fabm-pill" });
+    const b = pill.current && makeDraggable(pill.current);
     return () => {
       a?.();
       b?.();
@@ -220,38 +255,47 @@ export default function FabMenu() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="jk-scrim" aria-hidden="true" />
-      <a onClick={onPlay} ref={ref} href={HREF} data-astro-reload="" className="jgfab" aria-label="Play JournGo, the JourKnows news arcade">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 2c3.5 2.5 5 6.5 4 11.5H8C7 8.500 8.500 4.500 12 2Z" />
-          <path d="M8 10.500 5 14v3l3.500-1.500M16 10.500l3 3.500v3l-3.500-1.500M10 17.500 12 22l2-4.500" />
-          <circle cx="12" cy="8.500" r="1.700" />
+      <div ref={dock} className="fabm-dock">
+        <button
+          ref={toggle}
+          type="button"
+          className="fabm"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={open ? "Close menu" : "Open menu: JournGo, stories and community chat"}
+        >
+          {(["spark", "journgo", "stories", "chat"] as Face[]).map(f => (
+            <span key={f} className={f === (open ? "spark" : face) ? "fabm-face on" : "fabm-face"}>
+              <IdleArt face={f} />
+            </span>
+          ))}
+        </button>
+        <svg className="fabm-neck" viewBox="0 0 24 14" aria-hidden="true">
+          <path d="M0 0C9 4 9 10 0 14H24C15 10 15 4 24 0Z" />
         </svg>
-        <span className="jgfab-lb">Play JournGo</span>
-      </a>
-      <button
-        ref={toggle}
-        type="button"
-        className="fabm"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-label={open ? "Close menu" : "Open menu: JournGo, stories and community chat"}
-      >
-        {sections.map(sec => (
-          <span key={sec.id} className={!open && sec.id === current.id ? "fabm-face on" : "fabm-face"} style={{ background: sec.bg, color: sec.fg }}>
+        <div ref={pill} className="fabm-pill">
+          <a className="fabm-item" href={HREF} onClick={onPlay} data-astro-reload="" aria-label="Play JournGo, the JourKnows news arcade">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={sec.icon} />
+              <path d={ICONS.journgo} />
             </svg>
-          </span>
-        ))}
-        <span className={open ? "fabm-face on" : "fabm-face"}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </span>
-        <span className="fabm-ring" aria-hidden="true" />
-        {taps > 0 && <span key={`burst-${taps}`} className="fabm-burst" aria-hidden="true" />}
-      </button>
+            <b>Play JournGo</b>
+          </a>
+          {hasStories && (
+            <button type="button" className="fabm-item" onClick={onStories} aria-label="Stories for you">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={ICONS.stories} />
+              </svg>
+              <b>Stories for you</b>
+            </button>
+          )}
+          <a className="fabm-item" href={COMMUNITY_HREF} onClick={onChat} data-astro-reload="" aria-label="Community chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={ICONS.chat} />
+            </svg>
+            <b>Community chat</b>
+          </a>
+        </div>
+      </div>
     </>
   );
 }
