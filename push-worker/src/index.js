@@ -14,7 +14,7 @@ const TOPIC = "everyone";
 const ROOMS = {
   breaking: "Breaking Updates", lobby: "Welcome Lobby", news: "News Desk", sports: "Sports Desk",
   scitech: "Sci-Tech Desk", opinion: "Opinion Desk", pitch: "Pitch Corner", literacy: "Media Literacy",
-  design: "Layout and Design", campus: "Campus Press Hub",
+  design: "Layout and Design", campus: "Campus Press Hub", features: "Features and Lifestyle Desk",
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const enc = new TextEncoder();
@@ -168,17 +168,25 @@ async function mention(body, user, env) {
   const text = String((f.t && f.t.stringValue) || ""), low = text.toLowerCase();
   const sender = String((f.u && f.u.stringValue) || "").slice(0, 40);
   let sent = 0;
+  // A thread reply also alerts the author of the parent message (looked up here, not trusted from the sender)
+  const pid = f.ref?.mapValue?.fields?.pid?.stringValue || "";
+  let parentUid = "";
+  if (ID_RE.test(pid)) {
+    const pr = await fetch(`${dbUrl(env)}/rooms/${room}/messages/${pid}`, { headers: auth });
+    if (pr.ok) parentUid = (await pr.json()).fields?.uid?.stringValue || "";
+  }
   for (const uid of uids) {
     const p = await fetch(`${dbUrl(env)}/profiles/${uid}`, { headers: auth });
     const name = p.ok ? (await p.json()).fields?.name?.stringValue : "";
-    if (!name || !low.includes("@" + name.toLowerCase())) continue;
+    const reply = uid === parentUid;
+    if (!reply && (!name || !low.includes("@" + name.toLowerCase()))) continue;
     const t = await fetch(`${dbUrl(env)}/users/${uid}/tokens?pageSize=5`, { headers: auth });
     for (const d of (t.ok && (await t.json()).documents) || []) {
       const token = decodeURIComponent(d.name.split("/").pop());
       const s = await fetch(`https://fcm.googleapis.com/v1/projects/${env.PROJECT_ID}/messages:send`, {
         method: "POST", headers: auth,
         body: JSON.stringify({ message: { token,
-          data: { title: `💬 ${sender} mentioned you · ${ROOMS[room]}`, body: text.replace(/\s+/g, " ").slice(0, 140), room, url: env.APP_URL },
+          data: { title: `💬 ${sender} ${reply ? "replied to you" : "mentioned you"} · ${ROOMS[room]}`, body: text.replace(/\s+/g, " ").slice(0, 140), room, url: env.APP_URL },
           webpush: { headers: { Urgency: "high", TTL: "3600" } } } }),
       });
       if (s.ok) sent++;

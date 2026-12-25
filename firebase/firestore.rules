@@ -83,7 +83,7 @@ service cloud.firestore {
       allow read: if signedIn();
 
       allow create: if signedIn() && okId(id)
-        && room in ['breaking', 'lobby', 'news', 'sports', 'scitech', 'opinion', 'pitch', 'literacy', 'design', 'campus']
+        && room in ['breaking', 'lobby', 'news', 'sports', 'scitech', 'opinion', 'features', 'pitch', 'literacy', 'design', 'campus']
         && request.resource.data.keys().hasOnly(['uid', 'u', 't', 'ts', 'ed', 'sys', 'img', 'ref', 'r'])
         && request.resource.data.keys().hasAll(['uid', 'u', 't', 'ts', 'ed', 'r'])
         && request.resource.data.uid == request.auth.uid
@@ -116,7 +116,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.t is string
         && request.resource.data.t.size() >= 1 && request.resource.data.t.size() <= 90
-        && request.resource.data.d in ['news', 'sports', 'scitech', 'opinion']
+        && request.resource.data.d in ['news', 'sports', 'scitech', 'opinion', 'features']
         && request.resource.data.st == 'pitched'
         && request.resource.data.c == {}
         && request.resource.data.get('by', '') == myName()
