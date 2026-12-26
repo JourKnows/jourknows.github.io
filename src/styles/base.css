@@ -3405,3 +3405,25 @@ body, body * { font-family: var(--jk-font) !important; }
     .jk-page article *{max-width:100%}
   }
 }
+
+/* Phones: top bar is fixed and solid, so it cannot jitter while scrolling */
+.jk-nav-space{display:none}
+@media (max-width:767px){
+  .jk-header{position:fixed!important;top:0!important;left:0;right:0}
+  .jk-nav-space{display:block;height:54px}
+  .jk-header>.jk-nav-m{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:none!important}
+}
+
+/* Phones: the menu lives in a row under the top bar; no three lines, weather or "Elsewhere" */
+.jk-rail{display:none}
+@media (max-width:767px){
+  .jk-burger,.jk-menu,.jk-wx,.jk-wxchip,.jk-m-hide,.m-home .m-pills{display:none!important}
+  .jk-rail{display:flex;position:fixed;z-index:190;top:54px;left:0;right:0;height:62px;align-items:center;gap:8px;padding:0 14px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#f5f5f5}
+  .jk-rail::-webkit-scrollbar{display:none}
+  .jk-rail a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:#fff;box-shadow:0 1px 8px #0000001a;color:#2e2e30;font:500 13px Poppins,sans-serif!important;text-transform:uppercase;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+  .jk-rail a:active{transform:scale(.95)}
+  .jk-rail a[aria-current="page"]{color:#00046D;font-weight:700!important}
+  .jk-nav-space{height:116px!important}
+  .jk-ticker{top:116px!important}
+}
+@media print{.jk-rail{display:none}}

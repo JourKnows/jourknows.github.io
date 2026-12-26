@@ -6,15 +6,91 @@ const { home = false } = Astro.props;
   <a href={`${BASE}/`} aria-current={home ? "page" : undefined}><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
   {home ? <button type="button" id="m-stories"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 6v12M21 6v12"/></svg>Stories</button>
     : <a href={`${BASE}/?stories`}><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 6v12M21 6v12"/></svg>Stories</a>}
-  <a href={`${BASE}/journgo/`}><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 010 10l-3-3h-4l-3 3A5 5 0 017 8zM8 10v4M6 12h4"/></svg>JournGo</a>
-  <a href={`${BASE}/community/`}><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Community</a>
+  <a id="m-journgo" href={`${BASE}/journgo/`}><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 010 10l-3-3h-4l-3 3A5 5 0 017 8zM8 10v4M6 12h4"/></svg>JournGo</a>
+  <a id="m-community" href={`${BASE}/community/`}><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Community</a>
 </nav>
+<div class="m-launch" aria-hidden="true">
+  <div class="m-rocket">
+    <svg viewBox="0 0 64 112">
+      <path class="m-flame" d="M24 80q8 34 8 32t8-32z" fill="#ffb020"/>
+      <path d="M20 54L6 78v10l16-10zM44 54l14 24v10L42 78z" fill="#c62839"/>
+      <path d="M32 2C46 16 48 40 44 80H20C16 40 18 16 32 2z" fill="#fff"/>
+      <circle cx="32" cy="36" r="8" fill="#7cc4ff" stroke="#00046D" stroke-width="3"/>
+    </svg>
+  </div>
+  <b>Launching JournGo</b>
+</div>
+<script is:inline>
+  // Return to JourKnows: land the rocket (from JournGo) or close the circle (from Community).
+  // Runs before the page is painted, so there is no flash first.
+  (() => {
+    const el = document.querySelector(".m-launch");
+    const label = el.querySelector("b");
+    let done = 0;
+    const arrive = fresh => {
+      clearTimeout(done);
+      el.classList.remove("on", "land", "circle");
+      label.textContent = "Launching JournGo";
+      let from = null;
+      try { from = sessionStorage.getItem("jk-away"); sessionStorage.removeItem("jk-away"); } catch {}
+      if (!from && fresh) from = (document.referrer.match(/\/(journgo|community)(\/|$|\?)/) || [])[1];
+      if (!from || !matchMedia("(max-width: 767px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      label.textContent = "Back to JourKnows";
+      el.classList.add("land");
+      if (from === "community") el.classList.add("circle");
+      done = setTimeout(() => el.classList.remove("land", "circle"), 1150);
+    };
+    arrive(true);
+    addEventListener("pageshow", e => { if (e.persisted) arrive(false); });
+  })();
+</script>
 <script>
-  document.getElementById("m-stories")?.addEventListener("click", () => document.querySelector<HTMLButtonElement>(".jk-fab-main")?.click());
+  import { openCommunity, isPlainLeftClick } from "../utils/communityTransition";
+
+  // Community: the same expanding circle the site already uses.
+  document.getElementById("m-community")?.addEventListener("click", e => {
+    if (!isPlainLeftClick(e as any)) return;
+    e.preventDefault();
+    try { sessionStorage.setItem("jk-away", "community"); } catch {}
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    openCommunity({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  });
+
+  // JournGo: rocket launch, then open the page.
+  const go = document.getElementById("m-journgo") as HTMLAnchorElement | null;
+  const launch = document.querySelector<HTMLElement>(".m-launch");
+  let timer = 0;
+  go?.addEventListener("click", e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!launch || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    try { sessionStorage.setItem("jk-away", "journgo"); } catch {}
+    launch.classList.add("on");
+    clearTimeout(timer);
+    timer = window.setTimeout(() => location.assign(go.href), 950);
+  });
+  // Leaving again after Back: cancel any pending launch.
+  window.addEventListener("pagehide", () => clearTimeout(timer));
 </script>
 <style is:global>
-.m-tabs{display:none}
+.m-tabs,.m-launch{display:none}
 @media (max-width:767px){
+@view-transition{navigation:auto}
+.m-launch{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#00046D;color:#fff;font:700 13px Poppins,sans-serif;text-transform:uppercase;letter-spacing:2px;opacity:0;visibility:hidden;overflow:hidden;transition:opacity .2s,visibility .2s}
+.m-launch.on{opacity:1;visibility:visible}
+.m-rocket svg{width:84px;height:147px;display:block}
+.m-launch.on .m-rocket{animation:m-fly .95s cubic-bezier(.55,-.25,.85,.45) forwards}
+.m-launch.on .m-flame{transform-origin:32px 80px;animation:m-fire .12s infinite alternate}
+.m-launch.land{visibility:visible;animation:m-reveal .35s ease .8s forwards;opacity:1;transition:none}
+.m-launch.land .m-rocket{animation:m-land .8s cubic-bezier(.2,.7,.3,1) both}
+.m-launch.land .m-flame{transform-origin:32px 80px;animation:m-fire .12s infinite alternate}
+.m-launch.land.circle{animation:m-close .55s ease .25s forwards}
+.m-launch.circle .m-rocket{display:none}
+@keyframes m-land{from{transform:translateY(-100vh)}}
+@keyframes m-reveal{to{opacity:0;visibility:hidden}}
+@keyframes m-close{from{clip-path:circle(150% at 87% 95%)}to{clip-path:circle(0% at 87% 95%);visibility:hidden}}
+@keyframes m-fly{to{transform:translateY(-100vh)}}
+@keyframes m-fire{to{transform:scaleY(.6)}}
 .m-tabs{position:fixed;z-index:160;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:99px;background:#fffc;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid #fff;box-shadow:0 4px 24px #0000002b}
 .m-tabs a,.m-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:99px;font:600 10px Poppins,sans-serif;text-transform:uppercase;color:#111;text-decoration:none}
 .m-tabs [aria-current]{color:#00046D;background:#00000012}
