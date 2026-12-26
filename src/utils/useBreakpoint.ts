@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 
 export default function useBreakpoint() {
   const getW = () => (typeof window !== "undefined" ? window.innerWidth : 1200);
-  const [w, setW] = useState(getW);
+  // Start from the server value so hydration matches; measure right after mounting.
+  const [w, setW] = useState(1200);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const h = () => setW(window.innerWidth);
+    h();
     window.addEventListener("resize", h);
     return () => window.removeEventListener("resize", h);
   }, []);

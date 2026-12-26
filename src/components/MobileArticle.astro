@@ -4,26 +4,38 @@ const { slug } = Astro.props;
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <button type="button" class="m-abm" data-id={slug} aria-pressed="false" aria-label="Bookmark this story"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
 <script>
-  const b = document.querySelector<HTMLButtonElement>(".m-abm");
-  if (b) {
-    // Phones only: the desktop DOM is never rearranged.
-    const phone = window.matchMedia("(max-width: 767px)");
-    const home = document.createComment("m-abm");
-    b.before(home);
-    const place = () => phone.matches ? document.querySelector(".jk-atag")?.before(b) : home.after(b);
+  // Phones only: the desktop DOM is never rearranged.
+  const phone = window.matchMedia("(max-width: 767px)");
+  const read = (): string[] => {
+    try { const v = JSON.parse(localStorage.getItem("jk-saved") || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+  };
+  type Mark = HTMLButtonElement & { jkHome?: Comment };
+  const find = () => document.querySelector<Mark>(".m-abm");
+  const paint = () => { const b = find(); if (b) b.setAttribute("aria-pressed", String(read().includes(b.dataset.id!))); };
+  const place = () => {
+    const b = find();
+    if (b?.jkHome) phone.matches ? document.querySelector(".jk-atag")?.before(b) : b.jkHome.after(b);
+  };
+  // Runs on first load and after every in-site navigation.
+  const init = () => {
+    const b = find();
+    if (!b || b.jkHome) return;
+    b.jkHome = document.createComment("m-abm");
+    b.before(b.jkHome);
     place();
-    phone.addEventListener("change", place);
-    const id = b.dataset.id!;
-    const read = (): string[] => { try { return JSON.parse(localStorage.getItem("jk-saved") || "[]"); } catch { return []; } };
-    const paint = (on: boolean) => b.setAttribute("aria-pressed", String(on));
-    paint(read().includes(id));
+    paint();
     b.addEventListener("click", () => {
       const set = new Set(read());
+      const id = b.dataset.id!;
       if (!set.delete(id)) set.add(id);
       try { localStorage.setItem("jk-saved", JSON.stringify([...set])); } catch {}
-      paint(set.has(id));
+      b.setAttribute("aria-pressed", String(set.has(id)));
     });
-  }
+  };
+  init();
+  document.addEventListener("astro:page-load", init);
+  phone.addEventListener("change", place);
+  addEventListener("pageshow", paint);
 </script>
 <style is:global>
 .m-abm{display:none}
@@ -34,7 +46,7 @@ const { slug } = Astro.props;
 .jk-page h1{font-size:24px!important;line-height:1.35!important}
 .jk-page article{text-align:left!important;font-size:15px}
 .jk-page article img{border-radius:12px}
-.m-abm{display:flex;margin-left:auto;margin-right:10px;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center;background:#0000000a}
+.m-abm{display:flex;margin-left:auto;margin-right:10px;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;background:#0000000a}
 .m-abm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .m-abm[aria-pressed="true"]{color:#00046D}.m-abm[aria-pressed="true"] svg{fill:currentColor}
 .jk-atag{border-radius:4px!important;padding:5px 10px!important;background:#00046D!important;box-shadow:none!important}

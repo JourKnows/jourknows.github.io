@@ -80,7 +80,7 @@ export default function AppNavbar({
   }, [path, desk, onHome]);
   const pickDesk = (e: React.MouseEvent<HTMLAnchorElement>, key: string, href: string) => {
     const filter = document.querySelector<HTMLButtonElement>(`.m-home .m-pills button[data-desk="${key}"]`);
-    if (!filter || (key !== "all" && key !== "saved") || !isPlainLeftClick(e)) return handleNavClick(e, href);
+    if (!filter || !isPlainLeftClick(e)) return handleNavClick(e, href);
     e.preventDefault();
     filter.click();
     setDesk(key);
