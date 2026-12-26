@@ -3503,9 +3503,27 @@ body, body * { font-family: var(--jk-font) !important; }
 
 /* Phones: desk banner sits in the middle of the screen, with everything in it centred */
 @media (max-width:767px){
-  html body .jk-desk-compact{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+  html body .jk-desk-compact{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:left!important;
     width:calc(100vw - 28px)!important;max-width:none!important;position:relative!important;left:0!important;right:auto!important;transform:none!important;translate:none!important;margin-left:0;margin-right:0!important}
-  html body .jk-desk-compact *{text-align:center!important;margin-left:auto!important;margin-right:auto!important;left:auto!important;right:auto!important;transform:none!important;translate:none!important;justify-content:center!important;letter-spacing:normal}
-  html body .jk-desk-compact>*{max-width:100%!important;align-self:center!important}
+  html body .jk-desk-compact *{text-align:left!important;margin-left:0!important;margin-right:0!important;left:auto!important;right:auto!important;transform:none!important;translate:none!important;justify-content:flex-start!important;letter-spacing:normal}
+  html body .jk-desk-compact>*{max-width:100%!important;align-self:flex-start!important}
   .jk-rail a{touch-action:manipulation}
+}
+
+/* Phones: the launch cover does not exist on screen unless a JournGo/Community tap asks for it */
+@media (max-width:767px){
+  html body .m-launch:not(.on):not(.land){display:none!important}
+  .jk-rail a{-webkit-tap-highlight-color:transparent}
+}
+
+/* Phones: pages cross-fade while the top bar, desk row and bottom bar stay put
+   (browsers without this simply load the page as usual) */
+@media (max-width:767px) and (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .jk-header{view-transition-name:jk-top}
+  .jk-rail{view-transition-name:jk-desks}
+  .m-tabs{view-transition-name:jk-tabs}
+  ::view-transition-group(*){animation-duration:.18s}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+  ::view-transition{pointer-events:none}
 }
