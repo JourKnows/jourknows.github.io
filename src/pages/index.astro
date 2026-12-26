@@ -21,6 +21,7 @@ import { slugifyAll } from "@utils/slugify";
 import VideoCarousel from "@components/VideoCarousel.astro";
 import { getVideos } from "@utils/videos";
 import NavGlass from "@components/NavGlass.astro";
+import MobileHome from "@components/MobileHome.astro";
 
 // Works at a domain root ("/") and under a sub-folder like "/jourknows.github.io-test/"
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -188,6 +189,7 @@ const heroImage = latestPosts[0] ? thumb(getFirstImage(latestPosts[0].body), 960
       }
 
       {/* ── 2 · Two columns: LEFT = Broadcast + section desks · RIGHT = top briefs + weather ── */}
+      <MobileHome />
       <div class="jk-home">
         <div class="jk-home-in">
         <div class="jk-home-main">

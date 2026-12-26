@@ -3370,3 +3370,38 @@ body, body * { font-family: var(--jk-font) !important; }
   .jk-nav-scrolled :where(a, button, summary, label, span, p, svg, input, select) { color: #fff !important; }
   .jk-nav-scrolled :where(input, select)::placeholder { color: rgba(255, 255, 255, 0.65); }
 }
+
+/* Phone navbar: clear white frosted glass, navy logo and icons */
+.jk-nav-m{background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);font-family:Poppins,sans-serif}
+.jk-nav-m svg{stroke:#00046D}
+.jk-nav-m .jk-btn span{background-color:#00046D!important}
+@media (max-width:767px){.jk-nav-m{background:rgba(255,255,255,.93)}.jk-nav-m img{transform:scale(.8)}}
+/* Phone navbar: logo left, actions right */
+@media (max-width:767px){.jk-nav-m{background:#fff;justify-content:flex-end!important;gap:4px}.jk-nav-m>a{left:14px!important;transform:translateY(-50%)!important;translate:none!important}}
+/* Keep the phone navbar identical while scrolling */
+@media (max-width:767px){header:has(>.jk-nav-m){background:transparent!important;margin:0!important;padding:0!important;top:0!important}header>.jk-nav-m{background:#fff!important;width:100%!important;max-width:100%!important;height:54px!important;margin:0!important;border-radius:0!important;transform:none!important;opacity:1!important}}
+@media (max-width:767px){header>.jk-nav-m,header:has(>.jk-nav-m),header:has(>.jk-nav-m):before,header:has(>.jk-nav-m):after{box-shadow:none!important;filter:none!important}}
+/* Frosted glass at 80% for the top bar and bottom bar (phones only) */
+@media (max-width:767px){header>.jk-nav-m,.m-home .m-tabs{background:rgba(255,255,255,.8)!important;-webkit-backdrop-filter:saturate(180%) blur(16px)!important;backdrop-filter:saturate(180%) blur(16px)!important}}
+@media (max-width:767px){header:has(>.jk-nav-m)::before{display:none!important}}
+
+/* Phones: the page scrolls up and down only, never sideways */
+@media (max-width:767px){
+  html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
+  .m-home,.jk-page{max-width:100%;overflow-x:clip}
+  .m-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .jk-page article{overflow-wrap:anywhere}
+  .jk-page article img,.jk-page article video,.jk-page article iframe,.jk-page article embed,.jk-page article figure{max-width:100%!important}
+  .jk-page article img,.jk-page article video{height:auto}
+  .jk-page article table,.jk-page article pre{display:block;max-width:100%;overflow-x:auto}
+}
+
+/* Older browsers without overflow:clip (iOS 15 and below).
+   Only body is set, not html, so the sticky bars keep working. */
+@supports not (overflow:clip){
+  @media (max-width:767px){
+    body{overflow-x:hidden;position:relative;width:100%}
+    .jk-page article{word-break:break-word}
+    .jk-page article *{max-width:100%}
+  }
+}

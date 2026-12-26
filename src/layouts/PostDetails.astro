@@ -1,5 +1,6 @@
 ---
 import Layout from "@layouts/Layout.astro";
+import MobileArticle from "@components/MobileArticle.astro";
 import AppNavbar from "@components/AppNavbar";
 import AppFooter from "@components/AppFooter.astro";
 
@@ -166,7 +167,8 @@ const navLinks = [
           {/* Category Badge (Clickable Nav Pill) */}
           <a
             href={`/tags/${tags[0] ? slugifyStr(tags[0]) : "news"}`}
-            class="bg-[#1e1e1e] hover:bg-[#0007d3] px-[16px] py-[8px] rounded-full shadow-sm hover:shadow-md transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-1.5 no-underline group"
+            data-desk={tags[0] ? slugifyStr(tags[0]) : "news"}
+            class="jk-atag bg-[#1e1e1e] hover:bg-[#0007d3] px-[16px] py-[8px] rounded-full shadow-sm hover:shadow-md transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-1.5 no-underline group"
           >
             <span
               class="w-1.5 h-1.5 rounded-full bg-[#ff0050] group-hover:bg-white transition-colors duration-200"
@@ -374,6 +376,7 @@ const navLinks = [
 
     <AppFooter />
   </div>
+  <MobileArticle slug={post.slug} />
 </Layout>
 
 <style>

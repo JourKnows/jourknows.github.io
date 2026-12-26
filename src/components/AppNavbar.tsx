@@ -135,10 +135,10 @@ export default function AppNavbar({
             compact
               ? // Mobile: one solid navy bar. Same height and colour at every scroll position, so the
                 // ticker and content below never shift and no second backdrop layer shows through.
-                `w-full bg-[#000060] border-b ${
+                `jk-nav-m w-full border-b ${
                   isScrolled
-                    ? "border-white/10 shadow-[0_8px_20px_rgba(0,0,40,0.35)]"
-                    : "border-transparent shadow-[0_2px_12px_rgba(0,0,77,0.15)]"
+                    ? "border-black/10 shadow-[0_8px_20px_rgba(0,4,109,0.12)]"
+                    : "border-black/5"
                 }`
               : // Desktop: fixed, full-width solid bar (flush with the page, no floating pill)
                 `w-full rounded-none bg-white border-b border-black/5 ${
@@ -224,7 +224,7 @@ export default function AppNavbar({
               className="absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] flex items-center justify-center cursor-pointer outline-none no-underline z-10 hover:opacity-80 transition-opacity"
             >
               <img
-                src="/assets/site-logo.png"
+                src={compact ? "/assets/logo-navy.png" : "/assets/site-logo.png"}
                 alt="JourKnows"
                 className="object-contain shrink-0"
                 style={{ height: 30, width: "auto" }}

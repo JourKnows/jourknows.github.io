@@ -1,0 +1,23 @@
+---
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const { home = false } = Astro.props;
+---
+<nav class="m-tabs" aria-label="Main">
+  <a href={`${BASE}/`} aria-current={home ? "page" : undefined}><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  {home ? <button type="button" id="m-stories"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 6v12M21 6v12"/></svg>Stories</button>
+    : <a href={`${BASE}/?stories`}><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 6v12M21 6v12"/></svg>Stories</a>}
+  <a href={`${BASE}/journgo/`}><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 010 10l-3-3h-4l-3 3A5 5 0 017 8zM8 10v4M6 12h4"/></svg>JournGo</a>
+  <a href={`${BASE}/community/`}><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Community</a>
+</nav>
+<script>
+  document.getElementById("m-stories")?.addEventListener("click", () => document.querySelector<HTMLButtonElement>(".jk-fab-main")?.click());
+</script>
+<style is:global>
+.m-tabs{display:none}
+@media (max-width:767px){
+.m-tabs{position:fixed;z-index:160;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:99px;background:#fffc;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid #fff;box-shadow:0 4px 24px #0000002b}
+.m-tabs a,.m-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:99px;font:600 10px Poppins,sans-serif;text-transform:uppercase;color:#111;text-decoration:none}
+.m-tabs [aria-current]{color:#00046D;background:#00000012}
+.m-tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+}
+</style>
