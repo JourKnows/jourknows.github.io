@@ -1502,5 +1502,36 @@ launchIntro();
 requestAnimationFrame(frame);
 })();
 </script>
+<style>
+/* Back to JourKnows: the desktop launch cover, with the rocket heading down (phones) */
+.jk-home-fly{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#14277a,#000E4B 65%);color:#e9b020;animation:jkh-open .45s cubic-bezier(.7,0,.3,1) both}
+.jk-home-fly svg{width:92px;height:92px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;animation:jkh-go .85s cubic-bezier(.6,-.3,.7,1) both}
+.jk-home-fly b{color:#fff;font:700 13px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.jk-home-fly i{position:absolute;width:2px;height:18px;border-radius:2px;background:rgba(255,255,255,.55);animation:jkh-star .55s linear infinite reverse}
+@keyframes jkh-open{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(150% at var(--x) var(--y))}}
+@keyframes jkh-go{0%,40%{transform:translateY(0)}100%{transform:translateY(70vh)}}
+@keyframes jkh-star{from{transform:translateY(-40px);opacity:0}50%{opacity:1}to{transform:translateY(120px);opacity:0}}
+</style>
+<script>
+(()=>{
+  const link=document.querySelector('a.home');if(!link)return;
+  let timer=0,cover=null;
+  link.addEventListener('click',e=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(!matchMedia('(max-width: 767px)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    e.preventDefault();
+    if(cover)return;
+    try{sessionStorage.setItem('jk-away','journgo')}catch{}
+    const r=link.getBoundingClientRect();
+    cover=document.createElement('div');cover.className='jk-home-fly';cover.setAttribute('role','status');
+    cover.style.setProperty('--x',r.left+r.width/2+'px');cover.style.setProperty('--y',r.top+r.height/2+'px');
+    cover.innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*60}ms"></i>`).join('')
+      +'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6.5 4 11.5H8C7 8.5 8.5 4.5 12 2ZM8 10.5 5 14v3l3.5-1.5M16 10.5l3 3.5v3l-3.5-1.5M10 17.5 12 22l2-4.5"/></svg><b>Back to JourKnows</b>';
+    document.body.appendChild(cover);
+    timer=setTimeout(()=>location.assign(link.href),850);
+  });
+  addEventListener('pageshow',()=>{clearTimeout(timer);cover?.remove();cover=null});
+})();
+</script>
 </body>
 </html>

@@ -3431,7 +3431,6 @@ body, body * { font-family: var(--jk-font) !important; }
 /* Bottom bar and page transitions (phones) */
 .m-tabs,.m-launch{display:none}
 @media (max-width:767px){
-@view-transition{navigation:auto}
 .m-launch{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#00046D;color:#fff;font:700 13px Poppins,sans-serif;text-transform:uppercase;letter-spacing:2px;opacity:0;visibility:hidden;overflow:hidden;transition:opacity .2s,visibility .2s}
 .m-launch.on{opacity:1;visibility:visible}
 .m-rocket svg{width:84px;height:147px;display:block}
@@ -3501,3 +3500,12 @@ body, body * { font-family: var(--jk-font) !important; }
 @keyframes m-lift{0%{transform:translateY(20px) scale(.8)}45%{transform:translateY(16px) scale(1.05)}100%{transform:translateY(-70vh) scale(1.15)}}
 @keyframes m-down{0%{transform:translateY(-70vh) scale(1.15)}100%{transform:translateY(0) scale(1)}}
 @keyframes m-star{from{transform:translateY(-40px);opacity:0}50%{opacity:1}to{transform:translateY(120px);opacity:0}}
+
+/* Phones: desk banner sits in the middle of the screen, with everything in it centred */
+@media (max-width:767px){
+  html body .jk-desk-compact{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+    width:calc(100vw - 28px)!important;max-width:none!important;position:relative!important;left:0!important;right:auto!important;transform:none!important;translate:none!important;margin-left:0;margin-right:0!important}
+  html body .jk-desk-compact *{text-align:center!important;margin-left:auto!important;margin-right:auto!important;left:auto!important;right:auto!important;transform:none!important;translate:none!important;justify-content:center!important;letter-spacing:normal}
+  html body .jk-desk-compact>*{max-width:100%!important;align-self:center!important}
+  .jk-rail a{touch-action:manipulation}
+}

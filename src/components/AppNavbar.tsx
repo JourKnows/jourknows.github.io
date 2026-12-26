@@ -61,6 +61,14 @@ export default function AppNavbar({
       while (box && box !== document.body && !box.querySelector("h1")) box = box.parentElement;
       if (!box || box === document.body) return;
       box.classList.add("jk-desk-compact");
+      // Centre on the screen itself, whatever padding the page around it has.
+      const banner = box as HTMLElement;
+      banner.style.removeProperty("margin-left");
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        const r = banner.getBoundingClientRect();
+        const off = (document.documentElement.clientWidth - r.width) / 2 - r.left + parseFloat(getComputedStyle(banner).marginLeft);
+        banner.style.setProperty("margin-left", `${off}px`, "important");
+      }
       const all = Array.from(box.querySelectorAll("a, button")).find(a => /^\s*all desks\s*$/i.test(a.textContent || ""));
       if (all?.parentElement && all.parentElement !== box) all.parentElement.classList.add("jk-m-hide");
     };
@@ -70,7 +78,11 @@ export default function AppNavbar({
     };
     run();
     window.addEventListener("load", run);
-    return () => window.removeEventListener("load", run);
+    window.addEventListener("resize", run);
+    return () => {
+      window.removeEventListener("load", run);
+      window.removeEventListener("resize", run);
+    };
   }, []);
 
   // Phone desk row. On the home page it filters the stories in place; elsewhere it opens the page.
@@ -90,7 +102,7 @@ export default function AppNavbar({
   }, [path, desk, onHome]);
   const pickDesk = (e: React.MouseEvent<HTMLAnchorElement>, key: string, href: string) => {
     const filter = document.querySelector<HTMLButtonElement>(`.m-home .m-pills button[data-desk="${key}"]`);
-    if (!filter || !isPlainLeftClick(e)) return handleNavClick(e, href);
+    if (!filter || (key !== "all" && key !== "saved") || !isPlainLeftClick(e)) return handleNavClick(e, href);
     e.preventDefault();
     filter.click();
     setDesk(key);
