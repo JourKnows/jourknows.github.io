@@ -1,5 +1,4 @@
 ---
-import MobileTabs from "@components/MobileTabs.astro";
 import getSortedPosts from "@utils/getSortedPosts";
 import getFirstImage from "@utils/getFirstImage";
 import thumb from "@utils/thumb";
@@ -46,7 +45,6 @@ const date = (d: Date) => new Date(d).toLocaleDateString("en-PH", { month: "shor
   </section>
   ))}
   <p class="m-empty" hidden>No saved stories yet. Tap the bookmark on a story to save it here.</p>
-  <MobileTabs home />
 </div>
 <script>
   const root = document.querySelector(".m-home");

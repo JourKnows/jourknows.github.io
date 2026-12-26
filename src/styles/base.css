@@ -3427,3 +3427,77 @@ body, body * { font-family: var(--jk-font) !important; }
   .jk-ticker{top:116px!important}
 }
 @media print{.jk-rail{display:none}}
+
+/* Bottom bar and page transitions (phones) */
+.m-tabs,.m-launch{display:none}
+@media (max-width:767px){
+@view-transition{navigation:auto}
+.m-launch{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#00046D;color:#fff;font:700 13px Poppins,sans-serif;text-transform:uppercase;letter-spacing:2px;opacity:0;visibility:hidden;overflow:hidden;transition:opacity .2s,visibility .2s}
+.m-launch.on{opacity:1;visibility:visible}
+.m-rocket svg{width:84px;height:147px;display:block}
+.m-launch.on .m-rocket{animation:m-fly .95s cubic-bezier(.55,-.25,.85,.45) forwards}
+.m-launch.on .m-flame{transform-origin:32px 80px;animation:m-fire .12s infinite alternate}
+.m-launch.land{visibility:visible;animation:m-reveal .35s ease .8s forwards;opacity:1;transition:none}
+.m-launch.land .m-rocket{animation:m-land .8s cubic-bezier(.2,.7,.3,1) both}
+.m-launch.land .m-flame{transform-origin:32px 80px;animation:m-fire .12s infinite alternate}
+.m-launch.land.circle{animation:m-close .55s ease .25s forwards}
+.m-launch.circle .m-rocket{display:none}
+@keyframes m-land{from{transform:translateY(-100vh)}}
+@keyframes m-reveal{to{opacity:0;visibility:hidden}}
+@keyframes m-close{from{clip-path:circle(150% at 87% 95%)}to{clip-path:circle(0% at 87% 95%);visibility:hidden}}
+@keyframes m-fly{to{transform:translateY(-100vh)}}
+@keyframes m-fire{to{transform:scaleY(.6)}}
+.m-tabs{position:fixed;z-index:160;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:99px;background:#fffc;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid #fff;box-shadow:0 4px 24px #0000002b}
+.m-tabs a,.m-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:99px;font:600 10px Poppins,sans-serif;text-transform:uppercase;color:#111;text-decoration:none}
+.m-tabs [aria-current]{color:#00046D;background:#00000012}
+.m-tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+}
+
+/* Phones: no ticker, one bottom bar, and see-through glass instead of white bars */
+@media (max-width:767px){
+  .jk-ticker,body .jk-fab,body .fabm-dock{display:none!important}
+  body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  html body header.jk-header>div.jk-nav-m{background:transparent!important;border:0!important;box-shadow:none!important}
+  .jk-rail{background:transparent}
+  html body header.jk-header>div.jk-nav-m.is-scrolled>a,html body header.jk-header>div.jk-nav-m.is-scrolled .jk-btn,html body .jk-rail a,html body .m-tabs{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 14px rgba(0,4,60,.14)!important}
+  html body header.jk-header>div.jk-nav-m>a{height:44px;padding:0 6px;border-radius:99px}
+  html body header.jk-header>div.jk-nav-m .jk-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+}
+
+/* Phones: one page colour from the very top, so no band shows behind the glass */
+@media (max-width:767px){ html body{background:#f5f5f5!important} }
+
+/* Phones: rectangular top bar at the top of the page, glass ellipses once scrolled */
+@media (max-width:767px){
+  html body header.jk-header>div.jk-nav-m{transition:background-color .25s ease!important}
+  html body header.jk-header>div.jk-nav-m.is-top{background:#fff!important;border-bottom:1px solid #00000014!important}
+  html body header.jk-header>div.jk-nav-m>a,html body header.jk-header>div.jk-nav-m .jk-btn{transition:background-color .25s ease,box-shadow .25s ease}
+  html body header.jk-header>div.jk-nav-m.is-top>a,html body header.jk-header>div.jk-nav-m.is-top .jk-btn{background:transparent!important;border:1px solid transparent;box-shadow:none!important}
+
+  /* Compact desk banner */
+  html body .jk-desk-compact{min-height:0!important;height:auto!important;margin:6px 14px 12px!important;padding:14px 16px!important;border-radius:18px!important}
+  html body .jk-desk-compact *{margin-top:0!important;margin-bottom:0!important;min-height:0!important}
+  html body .jk-desk-compact>*+*{margin-top:4px!important}
+  html body .jk-desk-compact h1{font-size:24px!important;line-height:1.2!important;padding:4px 10px!important;letter-spacing:1px!important;width:fit-content}
+  html body .jk-desk-compact p{font-size:12px!important;line-height:1.4!important}
+  html body .jk-desk-compact [aria-hidden="true"]{display:none!important}
+}
+
+/* Phones: JournGo uses the desktop lift-off; coming back plays it in reverse */
+@media (max-width:767px){
+  .m-launch{gap:36px;background:radial-gradient(circle at 50% 60%,#14277a,#000E4B 65%);color:#e9b020;letter-spacing:.18em;transition:none}
+  .m-launch svg.m-rocket{width:92px;height:92px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+  .m-launch b{color:#fff}
+  .m-launch i{position:absolute;width:2px;height:18px;border-radius:2px;background:rgba(255,255,255,.55);animation:m-star .55s linear infinite}
+  .m-launch.circle i{display:none}
+  .m-launch.on{animation:m-open .5s cubic-bezier(.7,0,.3,1) both}
+  .m-launch.on .m-rocket{animation:m-lift .85s .1s cubic-bezier(.6,-.4,.7,1) both}
+  .m-launch.land:not(.circle){animation:m-shut .45s cubic-bezier(.7,0,.3,1) .7s both}
+  .m-launch.land .m-rocket{animation:m-down .75s cubic-bezier(.3,0,.3,1.3) both}
+  .m-launch.land i{animation-direction:reverse}
+}
+@keyframes m-open{from{clip-path:circle(0 at 62% 95%)}to{clip-path:circle(150% at 62% 95%)}}
+@keyframes m-shut{from{clip-path:circle(150% at 62% 95%)}to{clip-path:circle(0 at 62% 95%);visibility:hidden}}
+@keyframes m-lift{0%{transform:translateY(20px) scale(.8)}45%{transform:translateY(16px) scale(1.05)}100%{transform:translateY(-70vh) scale(1.15)}}
+@keyframes m-down{0%{transform:translateY(-70vh) scale(1.15)}100%{transform:translateY(0) scale(1)}}
+@keyframes m-star{from{transform:translateY(-40px);opacity:0}50%{opacity:1}to{transform:translateY(120px);opacity:0}}

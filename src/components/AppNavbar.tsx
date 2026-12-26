@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import useBreakpoint from "../utils/useBreakpoint";
 import CommunityFab, { CommunityArriveGuard } from "./CommunityFab";
 import FabMenu from "./FabMenu";
+import MobileTabs from "./MobileTabs";
 import { COMMUNITY_HREF as COMMUNITY_PATH, isPlainLeftClick, openCommunity } from "../utils/communityTransition";
 
 export default function AppNavbar({
@@ -51,9 +52,25 @@ export default function AppNavbar({
         if (!/elsewhere in the newsroom/i.test(h.textContent || "")) return;
         (h.closest("section, aside") || h.parentElement)?.classList.add("jk-m-hide");
       });
-    tag();
-    window.addEventListener("load", tag);
-    return () => window.removeEventListener("load", tag);
+    // Desk page banner: found by its "JourKnows Desk" label, made compact by CSS on phones.
+    const compactDesk = () => {
+      const label = Array.from(document.querySelectorAll("main *, body div, body p, body span")).find(
+        el => !el.children.length && /^\s*jourknows desk\s*$/i.test(el.textContent || "") && !el.closest(".jk-rail, .jk-menu")
+      );
+      let box = label?.parentElement;
+      while (box && box !== document.body && !box.querySelector("h1")) box = box.parentElement;
+      if (!box || box === document.body) return;
+      box.classList.add("jk-desk-compact");
+      const all = Array.from(box.querySelectorAll("a, button")).find(a => /^\s*all desks\s*$/i.test(a.textContent || ""));
+      if (all?.parentElement && all.parentElement !== box) all.parentElement.classList.add("jk-m-hide");
+    };
+    const run = () => {
+      tag();
+      compactDesk();
+    };
+    run();
+    window.addEventListener("load", run);
+    return () => window.removeEventListener("load", run);
   }, []);
 
   // Phone desk row. On the home page it filters the stories in place; elsewhere it opens the page.
@@ -187,7 +204,7 @@ export default function AppNavbar({
             compact
               ? // Mobile: one solid navy bar. Same height and colour at every scroll position, so the
                 // ticker and content below never shift and no second backdrop layer shows through.
-                `jk-nav-m w-full border-b ${
+                `jk-nav-m ${isScrolled ? "is-scrolled" : "is-top"} w-full border-b ${
                   isScrolled
                     ? "border-black/10 shadow-[0_8px_20px_rgba(0,4,109,0.12)]"
                     : "border-black/5"
@@ -437,7 +454,7 @@ export default function AppNavbar({
       {/* Phones only: the menu's links, as one swipeable row under the top bar */}
       <nav className="jk-rail" aria-label="Desks" ref={railRef}>
         {sortedNavLinks
-          .filter(link => !(onHome && link.href === COMMUNITY_HREF))
+          .filter(link => link.href !== COMMUNITY_HREF)
           .map(link => {
             const home = link.label.toUpperCase() === "HOME";
             const key = home ? "all" : link.label.toLowerCase().replace(/ /g, "-");
@@ -467,6 +484,9 @@ export default function AppNavbar({
       {/* Floating community chat button (every page, thumb-reachable on mobile) */}
       <CommunityFab />
       <FabMenu />
+
+      {/* Phones only: bottom bar, on every page */}
+      <MobileTabs />
     </>
   );
 }

@@ -1,10 +1,8 @@
 ---
-import MobileTabs from "@components/MobileTabs.astro";
 const { slug } = Astro.props;
 ---
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <button type="button" class="m-abm" data-id={slug} aria-pressed="false" aria-label="Bookmark this story"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
-<MobileTabs />
 <script>
   const b = document.querySelector<HTMLButtonElement>(".m-abm");
   if (b) {
