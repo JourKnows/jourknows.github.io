@@ -3,9 +3,6 @@ import { openCommunity, isPlainLeftClick } from "../utils/communityTransition";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-// Return animation. Printed into the page so it runs before the first paint.
-const ARRIVE = "  // Return to JourKnows: land the rocket (from JournGo) or close the circle (from Community).\n  // Runs before the page is painted, so there is no flash first.\n  (() => {\n    const el = document.querySelector(\".m-launch\");\n    const label = el.querySelector(\"b\");\n    let done = 0;\n    const arrive = fresh => {\n      clearTimeout(done);\n      el.classList.remove(\"on\", \"land\", \"circle\");\n      label.textContent = \"Launching JournGo\";\n      let from = null;\n      try { from = sessionStorage.getItem(\"jk-away\"); sessionStorage.removeItem(\"jk-away\"); } catch {}\n      if (!from || !matchMedia(\"(max-width: 767px)\").matches || matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n      label.textContent = \"Back to JourKnows\";\n      el.classList.add(\"land\");\n      if (from === \"community\") el.classList.add(\"circle\");\n      done = setTimeout(() => el.classList.remove(\"land\", \"circle\"), 1150);\n    };\n    arrive(true);\n    addEventListener(\"pageshow\", e => { if (e.persisted) arrive(false); });\n  })();\n";
-
 // Waits for the Stories launcher to hydrate, so an early tap still works.
 function openStories(tries = 0) {
   const b = document.querySelector<HTMLButtonElement>(".jk-fab-main");
@@ -70,7 +67,6 @@ export default function MobileTabs() {
   </svg>
   <b suppressHydrationWarning>Launching JournGo</b>
 </div>
-      <script dangerouslySetInnerHTML={{ __html: ARRIVE }} />
     </>
   );
 }

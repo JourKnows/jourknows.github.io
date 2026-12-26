@@ -2,7 +2,13 @@ import React, { useState, useEffect } from "react";
 import useBreakpoint from "../utils/useBreakpoint";
 import CommunityFab, { CommunityArriveGuard } from "./CommunityFab";
 import FabMenu from "./FabMenu";
+import MobileTabs from "./MobileTabs";
 import { COMMUNITY_HREF as COMMUNITY_PATH, isPlainLeftClick, openCommunity } from "../utils/communityTransition";
+
+// Desk banner (phones): printed into the page so it applies before the banner is first drawn.
+const DESK_BANNER = "(() => {\n  // Runs while the page is still loading, so the desk banner is never painted big first.\n  const run = () => {\n    const label = Array.from(document.querySelectorAll(\"body div, body p, body span\")).find(\n      el => !el.children.length && /^\\s*jourknows desk\\b/i.test(el.textContent || \"\") && !el.closest(\".jk-rail, .jk-menu\")\n    );\n    let box = label && label.parentElement;\n    while (box && box !== document.body && !box.querySelector(\"h1\")) box = box.parentElement;\n    if (!box || box === document.body) return false;\n    box.classList.add(\"jk-desk-compact\");\n    const all = Array.from(box.querySelectorAll(\"a, button\")).find(a => /^\\s*all desks\\s*$/i.test(a.textContent || \"\"));\n    if (all && all.parentElement !== box) all.parentElement.classList.add(\"jk-m-hide\");\n    box.style.removeProperty(\"margin-left\");\n    if (matchMedia(\"(max-width: 767px)\").matches) {\n      const r = box.getBoundingClientRect();\n      const off = (document.documentElement.clientWidth - r.width) / 2 - r.left + parseFloat(getComputedStyle(box).marginLeft);\n      box.style.setProperty(\"margin-left\", off + \"px\", \"important\");\n    }\n    return true;\n  };\n  const watch = new MutationObserver(() => run() && watch.disconnect());\n  watch.observe(document.documentElement, { childList: true, subtree: true });\n  addEventListener(\"load\", () => { run(); watch.disconnect(); });\n  addEventListener(\"resize\", run);\n})();\n";
+
+const DESK_ROW = "(() => {\n  // Before first paint: highlight the current desk and keep the row where the reader left it.\n  const rail = document.querySelector(\".jk-rail\");\n  if (!rail || !matchMedia(\"(max-width: 767px)\").matches) return;\n  const clean = p => p.replace(/\\/$/, \"\");\n  const here = clean(location.pathname);\n  const links = Array.from(rail.querySelectorAll(\"a\"));\n  const on = links.find(a => clean(a.pathname) === here && a.getAttribute(\"href\") !== \"#saved\");\n  if (on) on.setAttribute(\"aria-current\", \"page\");\n  try { rail.scrollLeft = +sessionStorage.getItem(\"jk-rail\") || 0; } catch {}\n  if (on && (on.offsetLeft < rail.scrollLeft || on.offsetLeft + on.offsetWidth > rail.scrollLeft + rail.clientWidth))\n    rail.scrollLeft = on.offsetLeft - 14;\n  addEventListener(\"pagehide\", () => { try { sessionStorage.setItem(\"jk-rail\", rail.scrollLeft); } catch {} });\n})();\n";
 
 export default function AppNavbar({
   activeHref,
@@ -27,6 +33,59 @@ export default function AppNavbar({
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Menu / desks sheet: lock the page behind it, close on Escape or when returning with Back.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    window.addEventListener("pagehide", close);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pagehide", close);
+    };
+  }, [menuOpen]);
+
+  // "Elsewhere in the newsroom" is tagged here and hidden by CSS on phones only.
+  useEffect(() => {
+    const tag = () =>
+      document.querySelectorAll("h2, h3").forEach(h => {
+        if (!/elsewhere in the newsroom/i.test(h.textContent || "")) return;
+        (h.closest("section, aside") || h.parentElement)?.classList.add("jk-m-hide");
+      });
+    tag();
+    window.addEventListener("load", tag);
+    return () => window.removeEventListener("load", tag);
+  }, []);
+
+  // Phone desk row. On the home page it filters the stories in place; elsewhere it opens the page.
+  const railRef = React.useRef<HTMLElement>(null);
+  const [onHome, setOnHome] = useState(false);
+  const [desk, setDesk] = useState("all");
+  const [path, setPath] = useState("");
+  useEffect(() => {
+    setOnHome(!!document.querySelector(".m-home"));
+    setPath(window.location.pathname.replace(/\/$/, ""));
+  }, []);
+  useEffect(() => {
+    const rail = railRef.current;
+    const on = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+    // Only the row moves, never the page.
+    if (rail && on && (on.offsetLeft < rail.scrollLeft || on.offsetLeft + on.offsetWidth > rail.scrollLeft + rail.clientWidth))
+      rail.scrollLeft = on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2;
+  }, [path, desk, onHome]);
+  const pickDesk = (e: React.MouseEvent<HTMLAnchorElement>, key: string, href: string) => {
+    const filter = document.querySelector<HTMLButtonElement>(`.m-home .m-pills button[data-desk="${key}"]`);
+    if (!filter || !isPlainLeftClick(e)) return handleNavClick(e, href);
+    e.preventDefault();
+    filter.click();
+    setDesk(key);
+    window.scrollTo(0, 0);
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,17 +187,17 @@ export default function AppNavbar({
         pointer-events-none lets users click articles under the pill's negative space.
       */}
       <header
-        className="sticky top-0 w-full z-[200] flex justify-center pointer-events-none"
+        className="jk-header sticky top-0 w-full z-[200] flex justify-center pointer-events-none"
       >
         <div
           className={`pointer-events-auto flex items-center justify-between relative transition-[box-shadow,border-color] duration-300 ${
             compact
               ? // Mobile: one solid navy bar. Same height and colour at every scroll position, so the
                 // ticker and content below never shift and no second backdrop layer shows through.
-                `w-full bg-[#000060] border-b ${
+                `jk-nav-m ${isScrolled ? "is-scrolled" : "is-top"} w-full border-b ${
                   isScrolled
-                    ? "border-white/10 shadow-[0_8px_20px_rgba(0,0,40,0.35)]"
-                    : "border-transparent shadow-[0_2px_12px_rgba(0,0,77,0.15)]"
+                    ? "border-black/10 shadow-[0_8px_20px_rgba(0,4,109,0.12)]"
+                    : "border-black/5"
                 }`
               : // Desktop: fixed, full-width solid bar (flush with the page, no floating pill)
                 `w-full rounded-none bg-white border-b border-black/5 ${
@@ -224,7 +283,7 @@ export default function AppNavbar({
               className="absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] flex items-center justify-center cursor-pointer outline-none no-underline z-10 hover:opacity-80 transition-opacity"
             >
               <img
-                src="/assets/site-logo.png"
+                src={compact ? "/assets/logo-navy.png" : "/assets/site-logo.png"}
                 alt="JourKnows"
                 className="object-contain shrink-0"
                 style={{ height: 30, width: "auto" }}
@@ -267,7 +326,7 @@ export default function AppNavbar({
           {compact && (
             <button
               onClick={() => setMenuOpen(s => !s)}
-              className="jk-btn bg-transparent border-none cursor-pointer p-1.5 shrink-0 outline-none hover:bg-white/10 rounded-full transition-colors"
+              className="jk-burger jk-btn bg-transparent border-none cursor-pointer p-1.5 shrink-0 outline-none hover:bg-white/10 rounded-full transition-colors"
               aria-label="Menu"
             >
               <div className="flex flex-col gap-[5px] w-6">
@@ -329,7 +388,7 @@ export default function AppNavbar({
       {compact && menuOpen && (
         <div
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-[199] bg-black/50 backdrop-blur-md transition-opacity duration-300 flex items-center justify-center p-5 transform-gpu will-change-transform"
+          className="jk-menu fixed inset-0 z-[199] bg-black/50 backdrop-blur-md transition-opacity duration-300 flex items-center justify-center p-5 transform-gpu will-change-transform"
         >
           <nav
             onClick={e => e.stopPropagation()}
@@ -355,6 +414,8 @@ export default function AppNavbar({
                 <a
                   key={link.label}
                   href={link.href}
+                  data-desk={link.label.toLowerCase()}
+                  aria-current={isActive(link.href) ? "page" : undefined}
                   data-astro-reload={link.href === COMMUNITY_HREF ? "" : undefined}
                   onClick={e => handleNavClick(e, link.href)}
                   className={`block w-full text-center border-none cursor-pointer font-display text-[16px] text-white py-4 px-6 tracking-[1px] outline-none no-underline transition-all duration-300 active:bg-white/20 active:scale-[0.98] ${
@@ -380,9 +441,45 @@ export default function AppNavbar({
         </div>
       )}
 
+      {/* Phones only: the menu's links, as one swipeable row under the top bar */}
+      <nav className="jk-rail" aria-label="Desks" ref={railRef}>
+        {sortedNavLinks
+          .filter(link => link.href !== COMMUNITY_HREF)
+          .map(link => {
+            const home = link.label.toUpperCase() === "HOME";
+            const key = home ? "all" : link.label.toLowerCase().replace(/ /g, "-");
+            const active = onHome ? desk === key : path === link.href.replace(/\/$/, "");
+            return (
+              <a
+                key={link.label}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                data-astro-reload={link.href === COMMUNITY_HREF ? "" : undefined}
+                onClick={e => pickDesk(e, key, link.href)}
+              >
+                {home ? "Headlines" : link.label}
+              </a>
+            );
+          })}
+        {onHome && (
+          <a href="#saved" aria-current={desk === "saved" ? "page" : undefined} onClick={e => pickDesk(e, "saved", "#saved")}>
+            Saved
+          </a>
+        )}
+      </nav>
+      <script dangerouslySetInnerHTML={{ __html: DESK_ROW }} />
+
+      <script dangerouslySetInnerHTML={{ __html: DESK_BANNER }} />
+
+      {/* Phones only: holds the place of the fixed top bar */}
+      <div className="jk-nav-space" aria-hidden="true" />
+
       {/* Floating community chat button (every page, thumb-reachable on mobile) */}
       <CommunityFab />
       <FabMenu />
+
+      {/* Phones only: bottom bar, on every page */}
+      <MobileTabs />
     </>
   );
 }

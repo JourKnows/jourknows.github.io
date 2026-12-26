@@ -3533,3 +3533,12 @@ body, body * { font-family: var(--jk-font) !important; }
   html body header.jk-header>div.jk-nav-m.is-top{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:saturate(180%) blur(22px)!important;backdrop-filter:saturate(180%) blur(22px)!important;border-bottom:1px solid rgba(255,255,255,.7)!important;box-shadow:0 4px 18px rgba(0,4,60,.08)!important}
   html body header.jk-header>div.jk-nav-m.is-scrolled>a,html body header.jk-header>div.jk-nav-m.is-scrolled .jk-btn,html body .jk-rail a,html body .m-tabs{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:saturate(180%) blur(22px)!important;backdrop-filter:saturate(180%) blur(22px)!important}
 }
+
+/* Phones: one continuous frosted-glass panel behind the top bar and desk row, same at every scroll position */
+@media (max-width:767px){
+  body:has(.jk-rail)::before{content:"";position:fixed;top:0;left:0;right:0;height:116px;z-index:180;pointer-events:none;background:rgba(255,255,255,.55);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(255,255,255,.75);box-shadow:0 6px 24px rgba(0,4,60,.08)}
+  html body header.jk-header>div.jk-nav-m.is-top,html body header.jk-header>div.jk-nav-m.is-scrolled{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important}
+  html body header.jk-header>div.jk-nav-m.is-scrolled>a,html body header.jk-header>div.jk-nav-m.is-scrolled .jk-btn{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid transparent!important;box-shadow:none!important}
+  /* Before the navbar loads, hold its space instead of flashing the desktop menu */
+  html body header.jk-header>div:not(.jk-nav-m){visibility:hidden;height:54px!important}
+}

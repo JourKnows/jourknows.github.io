@@ -71,12 +71,14 @@ const date = (d: Date) => new Date(d).toLocaleDateString("en-PH", { month: "shor
 
   // Back from a story opened in Saved: reselect it once the top row is ready.
   const restoreSaved = () => {
-    if (!matchMedia("(max-width: 767px)").matches || history.state?.jkDesk !== "saved") return;
+    if (!matchMedia("(max-width: 767px)").matches || !history.state?.jkDesk || history.state.jkDesk === "all") return;
+    const want = history.state.jkDesk;
     let tries = 0;
     const timer = setInterval(() => {
-      const a = document.querySelector<HTMLAnchorElement>('.jk-rail a[href="#saved"]');
+      const pill = document.querySelector<HTMLButtonElement>(`.m-home .m-pills button[data-desk="${want}"]`);
+      const a = [...document.querySelectorAll<HTMLAnchorElement>(".jk-rail a")].find(x => want === "saved" ? x.getAttribute("href") === "#saved" : x.textContent?.trim().toLowerCase().replace(/ /g, "-") === want);
       const ready = a && !a.closest("astro-island[ssr]");
-      if (ready) a.click();
+      if (ready && pill) a.click();
       if (ready || ++tries > 60) clearInterval(timer);
     }, 100);
   };
@@ -124,7 +126,7 @@ const date = (d: Date) => new Date(d).toLocaleDateString("en-PH", { month: "shor
   // Tapping a link to this same page (the Home tab, the logo) means "start over": forget Saved.
   document.addEventListener("click", e => {
     const a = (e.target as Element).closest?.("a");
-    if (a && history.state?.jkDesk === "saved" && a.pathname === location.pathname && !a.hash && a.getAttribute("href") !== "#saved")
+    if (a && history.state?.jkDesk && history.state.jkDesk !== "all" && !a.closest(".jk-rail") && a.pathname === location.pathname && !a.hash && a.getAttribute("href") !== "#saved")
       history.replaceState({ ...history.state, jkDesk: "all" }, "");
   }, true);
   init();
