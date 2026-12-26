@@ -1,0 +1,173 @@
+---
+import getSortedPosts from "@utils/getSortedPosts";
+import getFirstImage from "@utils/getFirstImage";
+import thumb from "@utils/thumb";
+import { slugifyAll } from "@utils/slugify";
+import { getCollection } from "astro:content";
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const posts = getSortedPosts(await getCollection("blog"));
+const items = posts.map(p => ({ p, tags: slugifyAll(p.data.tags || []), img: thumb(getFirstImage(p.body || ""), 480) }));
+const cap = (t: string[]) => (t[0] || "news");
+const COLORS: Record<string,string> = { news:"#c62839", sports:"#1d4ed8", opinion:"#a84f00", feature:"#7b2cbf", "sci-tech":"#1c7468", literary:"#b52a62", explainer:"#2b7a3f" };
+const groups = () => [...new Set(items.map(i => i.tags[0] || "news"))].sort((a, b) => ((desks.indexOf(a) + 99) % 99) - ((desks.indexOf(b) + 99) % 99)).map(g => ({ g, list: items.map((i, n) => ({ ...i, n })).filter(i => (i.tags[0] || "news") === g) }));
+const color = (t: string[]) => COLORS[t[0]] || "#00046D";
+const BM = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
+const desks = ["news","sports","opinion","feature","sci-tech","literary"].filter(d => items.some(i => i.tags.includes(d)));
+const date = (d: Date) => new Date(d).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+---
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<div class="m-home">
+  <div class="m-pills">
+    {["all", ...desks, "saved"].map((d, i) => <button type="button" data-desk={d} aria-pressed={i === 0 ? "true" : "false"}>{d === "all" ? "headlines" : d}</button>)}
+  </div>
+  <div class="m-rail">
+    {items.slice(0, 4).map(({ p, tags }) => {
+      const big = thumb(getFirstImage(p.body || ""), 960);
+      return (
+        <div class="m-hero"><a href={`${BASE}/posts/${p.slug}`}>
+          {big && <img src={big} alt="" />}
+          <span><em style={`background:${color(tags)}`}>{cap(tags)}</em><b>{p.data.title}</b></span>
+        </a><button type="button" class="m-bm" data-id={p.slug} aria-pressed="false" aria-label={`Bookmark ${p.data.title}`} set:html={BM} /></div>
+      );
+    })}
+  </div>
+  {groups().map(({ g, list }) => (
+  <section class="m-sec">
+  <h2>{g}</h2>
+  <div class="m-grid">
+    {list.map(({ p, tags, img, n }) => (
+      <div class:list={["m-card", { dup: n < 4, old: n >= 30 }]} data-tags={tags.join(" ")} data-id={p.slug}><a href={`${BASE}/posts/${p.slug}`}>
+        {img && <img src={img} alt="" loading="lazy" />}
+        <span><em style={`background:${color(tags)}`}>{cap(tags)}</em><b>{p.data.title}</b><small>{date(p.data.pubDatetime)}</small></span>
+      </a><button type="button" class="m-bm" data-id={p.slug} aria-pressed="false" aria-label={`Bookmark ${p.data.title}`} set:html={BM} /></div>
+    ))}
+  </div>
+  </section>
+  ))}
+  <p class="m-empty" hidden>No saved stories yet. Tap the bookmark on a story to save it here.</p>
+</div>
+<script>
+  const read = (): string[] => {
+    try { const v = JSON.parse(localStorage.getItem("jk-saved") || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+  };
+  let saved = new Set<string>(read());
+  let refresh = () => {};
+
+  // Open Stories only once the launcher has hydrated, so the tap is never lost.
+  const openStories = () => {
+    const url = new URL(location.href);
+    if (!matchMedia("(max-width: 767px)").matches || !url.searchParams.has("stories")) return;
+    // Remove the flag so Back or Refresh does not reopen Stories.
+    url.searchParams.delete("stories");
+    history.replaceState(history.state, "", url);
+    let tries = 0;
+    const timer = setInterval(() => {
+      const b = document.querySelector<HTMLButtonElement>(".jk-fab-main");
+      const ready = b && !b.closest("astro-island[ssr]");
+      if (ready) b.click();
+      if (ready || ++tries > 60) clearInterval(timer);
+    }, 250);
+  };
+
+  // Back from a story opened in Saved: reselect it once the top row is ready.
+  const restoreSaved = () => {
+    if (!matchMedia("(max-width: 767px)").matches || history.state?.jkDesk !== "saved") return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const a = document.querySelector<HTMLAnchorElement>('.jk-rail a[href="#saved"]');
+      const ready = a && !a.closest("astro-island[ssr]");
+      if (ready) a.click();
+      if (ready || ++tries > 60) clearInterval(timer);
+    }, 100);
+  };
+
+  // Runs on first load and after every in-site navigation.
+  const init = () => {
+    const root = document.querySelector<HTMLElement>(".m-home");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const pills = [...root.querySelectorAll<HTMLButtonElement>(".m-pills button")];
+    let desk = "all";
+    const marks = () => root.querySelectorAll<HTMLElement>(".m-bm").forEach(b => b.setAttribute("aria-pressed", String(saved.has(b.dataset.id!))));
+    const apply = () => {
+      pills.forEach(x => x.setAttribute("aria-pressed", String(x.dataset.desk === desk)));
+      root.querySelectorAll<HTMLElement>(".m-card").forEach(c => c.classList.toggle("off", desk === "saved" ? !saved.has(c.dataset.id!) : desk !== "all" && !c.dataset.tags!.split(" ").includes(desk)));
+      root.querySelector<HTMLElement>(".m-rail")!.hidden = desk !== "all";
+      root.querySelectorAll<HTMLElement>(".m-sec").forEach(sec => {
+        const g = sec.querySelector(".m-grid")!;
+        g.classList.toggle("filtered", desk !== "all");
+        const shown = [...g.querySelectorAll<HTMLElement>(".m-card")].filter(c => !c.classList.contains("off") && (desk !== "all" || !(c.classList.contains("dup") || c.classList.contains("old"))));
+        sec.hidden = !shown.length;
+        shown.forEach((c, i) => c.classList.toggle("wide", i % 5 === 0 || (i === shown.length - 1 && (i % 5) % 2 === 1)));
+      });
+      root.querySelector<HTMLElement>(".m-empty")!.hidden = !(desk === "saved" && !root.querySelector(".m-card:not(.off)"));
+      marks();
+    };
+    pills.forEach(b => b.addEventListener("click", () => {
+      desk = b.dataset.desk!;
+      // Remember Saved on this history entry only, so Back returns to it and Home does not.
+      if (matchMedia("(max-width: 767px)").matches) history.replaceState({ ...history.state, jkDesk: desk }, "");
+      apply();
+    }));
+    root.querySelectorAll<HTMLElement>(".m-bm").forEach(b => b.addEventListener("click", () => {
+      saved = new Set(read().length ? read() : saved);
+      const id = b.dataset.id!;
+      if (!saved.delete(id)) saved.add(id);
+      try { localStorage.setItem("jk-saved", JSON.stringify([...saved])); } catch {}
+      if (desk === "saved") apply(); else marks();
+    }));
+    refresh = () => { saved = new Set(read()); apply(); };
+    refresh();
+    openStories();
+    restoreSaved();
+  };
+  // Tapping a link to this same page (the Home tab, the logo) means "start over": forget Saved.
+  document.addEventListener("click", e => {
+    const a = (e.target as Element).closest?.("a");
+    if (a && history.state?.jkDesk === "saved" && a.pathname === location.pathname && !a.hash && a.getAttribute("href") !== "#saved")
+      history.replaceState({ ...history.state, jkDesk: "all" }, "");
+  }, true);
+  init();
+  document.addEventListener("astro:page-load", init);
+  // Returning with Back: pick up bookmarks changed on the story page.
+  addEventListener("pageshow", e => { if (e.persisted) refresh(); });
+</script>
+<style>
+.m-home{display:none}
+@media (max-width:767px){
+.m-home{display:block;background:#f5f5f5;color:#2e2e30;padding:0 0 120px}
+.m-home,.m-home *{font-family:Poppins,sans-serif!important}
+:global(.jk-home),:global(.jk-latest),:global(.jk-ticker),:global(.jk-fab),:global(.fabm-dock){display:none!important}
+.m-pills{position:sticky;top:54px;z-index:50;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.m-pills button{flex:none;min-height:44px;padding:0 20px;border-radius:99px;font-size:13px;font-weight:500;text-transform:uppercase;background:#fff;box-shadow:0 1px 8px #0000001a}
+.m-pills button[aria-pressed="true"]{color:#00046D;font-weight:700}
+.m-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:14px;padding:4px 14px;scrollbar-width:none}
+.m-rail[hidden]{display:none}
+.m-hero{position:relative;flex:0 0 90%;aspect-ratio:4/3;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:#00046D;color:#fff}
+.m-hero img{width:100%;height:100%;object-fit:cover}
+.m-hero span{position:absolute;inset:auto 0 0;padding:60px 16px 16px;background:linear-gradient(transparent,#000000d9)}
+.m-hero>a{display:block;height:100%}
+.m-hero em{display:inline-block;margin-bottom:8px}
+.m-hero,.m-card{position:relative}
+.m-card>a{display:flex;flex-direction:column;flex:1}
+.m-bm{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:#fffffff0;display:flex;align-items:center;justify-content:center;color:#111}
+.m-bm :global(svg){width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.m-bm[aria-pressed="true"]{color:#00046D}
+.m-bm[aria-pressed="true"] :global(svg){fill:currentColor}
+.m-empty{margin:24px 14px;font-size:14px;text-align:center}
+.m-empty[hidden],.m-sec[hidden]{display:none}
+.m-hero b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;font-weight:700;line-height:1.35}
+h2{display:flex;align-items:center;gap:20px;font-size:15px;font-weight:700;text-transform:uppercase;margin:24px 14px 12px}
+h2:after{content:"";flex:1;height:10px;background:#dbdfe3}
+.m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 14px}
+.m-card{display:flex;flex-direction:column;min-width:0;background:#fff;border-radius:16px;overflow:hidden}
+.m-card.off,.m-grid:not(.filtered) .m-card.dup,.m-grid:not(.filtered) .m-card.old{display:none}
+.m-card img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.m-card span{display:flex;flex-direction:column;align-items:flex-start;flex:1;padding:12px}
+em{font-style:normal;font-size:10px;font-weight:600;text-transform:uppercase;color:#fff;background:#00046D;padding:3px 8px}
+.m-card b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600;line-height:1.45;margin:10px 0}
+.m-card small{margin-top:auto;font-size:10px;font-weight:600;text-transform:uppercase;color:#77777d}
+.m-card.wide{grid-column:1/-1}
+.m-card.wide b{font-size:16px}
+}
+</style>
