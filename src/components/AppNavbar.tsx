@@ -6,7 +6,6 @@ import MobileTabs from "./MobileTabs";
 import { COMMUNITY_HREF as COMMUNITY_PATH, isPlainLeftClick, openCommunity } from "../utils/communityTransition";
 
 // Desk banner (phones): printed into the page so it applies before the banner is first drawn.
-const DESK_BANNER = "(() => {\n  // Runs while the page is still loading, so the desk banner is never painted big first.\n  const run = () => {\n    const label = Array.from(document.querySelectorAll(\"body div, body p, body span\")).find(\n      el => !el.children.length && /^\\s*jourknows desk\\b/i.test(el.textContent || \"\") && !el.closest(\".jk-rail, .jk-menu\")\n    );\n    let box = label && label.parentElement;\n    while (box && box !== document.body && !box.querySelector(\"h1\")) box = box.parentElement;\n    if (!box || box === document.body) return false;\n    box.classList.add(\"jk-desk-compact\");\n    const all = Array.from(box.querySelectorAll(\"a, button\")).find(a => /^\\s*all desks\\s*$/i.test(a.textContent || \"\"));\n    if (all && all.parentElement !== box) all.parentElement.classList.add(\"jk-m-hide\");\n    box.style.removeProperty(\"margin-left\");\n    if (matchMedia(\"(max-width: 767px)\").matches) {\n      const r = box.getBoundingClientRect();\n      const off = (document.documentElement.clientWidth - r.width) / 2 - r.left + parseFloat(getComputedStyle(box).marginLeft);\n      box.style.setProperty(\"margin-left\", off + \"px\", \"important\");\n    }\n    return true;\n  };\n  const watch = new MutationObserver(() => run() && watch.disconnect());\n  watch.observe(document.documentElement, { childList: true, subtree: true });\n  addEventListener(\"load\", () => { run(); watch.disconnect(); });\n  addEventListener(\"resize\", run);\n})();\n";
 
 const DESK_ROW = "(() => {\n  // Before first paint: highlight the current desk and keep the row where the reader left it.\n  const rail = document.querySelector(\".jk-rail\");\n  if (!rail || !matchMedia(\"(max-width: 767px)\").matches) return;\n  const clean = p => p.replace(/\\/$/, \"\");\n  const here = clean(location.pathname);\n  const links = Array.from(rail.querySelectorAll(\"a\"));\n  const on = links.find(a => clean(a.pathname) === here && a.getAttribute(\"href\") !== \"#saved\");\n  if (on) on.setAttribute(\"aria-current\", \"page\");\n  try { rail.scrollLeft = +sessionStorage.getItem(\"jk-rail\") || 0; } catch {}\n  if (on && (on.offsetLeft < rail.scrollLeft || on.offsetLeft + on.offsetWidth > rail.scrollLeft + rail.clientWidth))\n    rail.scrollLeft = on.offsetLeft - 14;\n  addEventListener(\"pagehide\", () => { try { sessionStorage.setItem(\"jk-rail\", rail.scrollLeft); } catch {} });\n})();\n";
 
@@ -80,7 +79,7 @@ export default function AppNavbar({
   }, [path, desk, onHome]);
   const pickDesk = (e: React.MouseEvent<HTMLAnchorElement>, key: string, href: string) => {
     const filter = document.querySelector<HTMLButtonElement>(`.m-home .m-pills button[data-desk="${key}"]`);
-    if (!filter || !isPlainLeftClick(e)) return handleNavClick(e, href);
+    if (!filter || (key !== "all" && key !== "saved") || !isPlainLeftClick(e)) return handleNavClick(e, href);
     e.preventDefault();
     filter.click();
     setDesk(key);
@@ -469,7 +468,6 @@ export default function AppNavbar({
       </nav>
       <script dangerouslySetInnerHTML={{ __html: DESK_ROW }} />
 
-      <script dangerouslySetInnerHTML={{ __html: DESK_BANNER }} />
 
       {/* Phones only: holds the place of the fixed top bar */}
       <div className="jk-nav-space" aria-hidden="true" />
