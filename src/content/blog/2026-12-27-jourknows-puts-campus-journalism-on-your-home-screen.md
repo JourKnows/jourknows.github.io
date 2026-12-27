@@ -4,7 +4,7 @@ authorTitle: "Journalism For All "
 authorBio: >-
   JourKnows is a mass media organization that began in 2014, originating from
   the online community Campus Journalist Ako.
-authorImage: /Untitled design-8-3.jpg
+authorImage: /Untitled design-9.png
 pubDatetime: 2026-12-27
 modDatetime: 2026-12-27
 title: JourKnows puts campus journalism on your Home Screen
