@@ -42,6 +42,9 @@ const {
   locale = LOCALE.langTag[0] ?? "en-PH",
 } = Astro.props;
 
+// Link previews drop the "| JourKnows" suffix
+const shareTitle = title.replace(/\s*\|\s*JourKnows(\s+PH)?\s*$/i, "");
+
 const socialImageURL = new URL(
   ogImage ?? SITE.ogImage ?? "og.png",
   Astro.url.origin
@@ -81,7 +84,7 @@ const socialImageURL = new URL(
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <!-- Open Graph / Facebook -->
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
@@ -118,7 +121,7 @@ const socialImageURL = new URL(
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content={canonicalURL} />
-    <meta property="twitter:title" content={title} />
+    <meta property="twitter:title" content={shareTitle} />
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
 
