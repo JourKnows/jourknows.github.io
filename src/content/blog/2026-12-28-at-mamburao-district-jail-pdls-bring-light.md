@@ -1,5 +1,6 @@
 ---
 author: Rea Xyrille D. Tumbaga
+authorImage: /Untitled design-8-3.jpg
 pubDatetime: 2026-12-28
 modDatetime: 2026-12-28
 title: At Mamburao District Jail, PDLs bring light
