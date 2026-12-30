@@ -335,6 +335,19 @@ const heroImage = latestPosts[0] ? thumb(getFirstImage(latestPosts[0].body), 960
                     )}
                   </div>
                   {catTag === "feature" && (
+                    <>
+                    <div class="jk-desk-grid is-solo" style="margin-top:18px">
+                      <a href={`${BASE}/features/rizal-road-to-cuba/index.html`} class="jk-lead" style="min-height:260px">
+                        <img src={`${BASE}/features/rizal-road-to-cuba/thumbnail.jpg`} alt="Illustration of José Rizal beside a ship and a map of Cuba, with the text “Destination: Cuba”" loading="lazy" decoding="async" />
+                        <span class="jk-lead-shade" aria-hidden="true" />
+                        <span class="jk-lead-txt">
+                          <span class="jk-lead-tag">Feature</span>
+                          <h3>The Road to Cuba: Rizal’s Unfinished Voyage</h3>
+                          <p>Rizal hoped to serve in Cuba as a doctor. He never arrived.</p>
+                          <span class="jk-lead-by">JourKnows PH</span>
+                        </span>
+                      </a>
+                    </div>
                     <div class="jk-desk-grid is-solo" style="margin-top:18px">
                       <a href={`${BASE}/features/museums.html`} class="jk-lead" style="min-height:260px">
                         <img src={`${BASE}/features/museums-cover.webp`} alt="Framed paintings on a magenta gallery wall in a Philippine museum" loading="lazy" decoding="async" />
@@ -347,6 +360,7 @@ const heroImage = latestPosts[0] ? thumb(getFirstImage(latestPosts[0].body), 960
                         </span>
                       </a>
                     </div>
+                    </>
                   )}
                   {catTag === "sci-tech" && (
                     <div class="jk-desk-grid is-solo" style="margin-top:18px">
